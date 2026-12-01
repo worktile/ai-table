@@ -151,7 +151,6 @@ export class AITableCellText extends CoverCellBase {
             ...text,
             height: text.height + AI_TABLE_CELL_PADDING + AI_TABLE_CELL_LINE_BORDER
         };
-
     });
 
     textMaxWidth = computed(() => {
@@ -164,6 +163,9 @@ export class AITableCellText extends CoverCellBase {
         let textRender: string | undefined = transformValue;
         if (isUndefinedOrNull(textRender)) {
             return;
+        }
+        if (this.isExpand()) {
+            return textRender.replace(/\r\n|\r/g, '\n');
         }
         return textRender.replace(/\r|\n/g, ' ');
     });
@@ -217,7 +219,6 @@ export class AITableCellText extends CoverCellBase {
                 ellipsis: false,
                 zIndex
             };
-
         }
         return;
     });
