@@ -61,9 +61,6 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.updateStyle();
     }
 
-    /**
-     * Enter 确认并关闭；Shift+Enter 换行（与飞书多维表格一致）
-     */
     onEnter(event: KeyboardEvent) {
         if (event.shiftKey) {
             return;
