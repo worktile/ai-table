@@ -10,7 +10,8 @@ import {
     NgZone,
     OnInit,
     output,
-    Signal
+    Signal,
+    signal
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ThyPopoverRef } from 'ngx-tethys/popover';
@@ -224,6 +225,21 @@ export class AITableGridBase implements OnInit {
                 });
             });
         }
+    }
+
+    openEditFieldDescription(
+        field: AITableField,
+        origin: HTMLElement | ElementRef<any>,
+        position: { x: number; y: number }
+    ) {
+        if (this.aiReadonly()) {
+            return;
+        }
+        const editDescriptionMenu = this.fieldMenus().find((menu) => menu.type === 'editFieldDescription');
+        if (!editDescriptionMenu?.exec) {
+            return;
+        }
+        return editDescriptionMenu.exec(this.aiTable, signal(field), origin, position);
     }
 
     public subscribeEvents() {

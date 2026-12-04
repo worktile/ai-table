@@ -44,6 +44,7 @@ import {
     AI_TABLE_ROW_SELECT_CHECKBOX,
     AI_TABLE_SCROLL_BAR_SIZE,
     DBL_CLICK_EDIT_TYPE,
+    DEFAULT_FONT_SIZE,
     DEFAULT_POINT_POSITION,
     DEFAULT_SCROLL_STATE,
     IconPathMap,
@@ -71,6 +72,7 @@ import {
     buildGridLinearRows,
     getColumnIndicesSizeMap,
     getDetailByTargetName,
+    getFieldHeadLayout,
     getI18nTextByKey,
     handleMouseStyle,
     isCellMatchKeywords,
@@ -90,7 +92,8 @@ import {
     clearCoverCell,
     setActiveCell,
     setSelection,
-    setExpandCellInfo
+    setExpandCellInfo,
+    TextMeasure
 } from './utils';
 import { getMousePosition } from './utils/position';
 import { AITableDragComponent } from './components/drag/drag.component';
@@ -189,6 +192,10 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     private fieldDescriptionTooltipRef: ThyTooltipRef | null = null;
 
     private fieldDescriptionTooltipFieldId: string | null = null;
+
+    private fieldDescriptionTooltipContent: string | null = null;
+
+    private fieldHeadTextMeasure = TextMeasure();
 
     timer!: number | null;
 
@@ -956,6 +963,37 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                     }
                 }
                 break;
+            case AI_TABLE_FIELD_HEAD_DESCRIPTION: {
+                mouseEvent.preventDefault();
+                const descriptionFieldId = targetNameDetail.fieldId;
+                if (!descriptionFieldId) {
+                    break;
+                }
+                const field = this.aiTable.fieldsMap()[descriptionFieldId];
+                if (!field) {
+                    break;
+                }
+                const descriptionRect = e.event.target.getClientRect();
+                const descriptionContainerRect = this.containerElement().getBoundingClientRect();
+                const descriptionPosition = {
+                    x: descriptionContainerRect.x + descriptionRect.x,
+                    y: descriptionContainerRect.y + descriptionRect.y + descriptionRect.height
+                };
+                this.hideFieldDescriptionTooltip();
+                const descriptionPopoverRef = this.openEditFieldDescription(
+                    field,
+                    this.containerElement(),
+                    descriptionPosition
+                );
+                if (descriptionPopoverRef) {
+                    descriptionPopoverRef.afterClosed().subscribe(() => {
+                        this.isPopoverOpen = false;
+                        this.setDefaultPointPosition();
+                    });
+                    this.isPopoverOpen = true;
+                }
+                break;
+            }
             case AI_TABLE_ROW_GROUP_COLLAPSE_BUTTON: {
                 const groupId = targetNameDetail.source;
                 if (groupId) {
@@ -1043,13 +1081,19 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private updateFieldDescriptionTooltip(e: KoEventObject<MouseEvent>, realTargetName: string) {
         const { targetName, fieldId } = getDetailByTargetName(realTargetName);
-        if (targetName !== AI_TABLE_FIELD_HEAD_DESCRIPTION || !fieldId) {
+        if (!fieldId) {
             this.hideFieldDescriptionTooltip();
             return;
         }
 
-        const description = this.aiTable.fieldsMap()[fieldId]?.description?.trim();
-        if (!description) {
+        let content: string | null = null;
+        if (targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION) {
+            content = this.aiTable.fieldsMap()[fieldId]?.description?.trim() || null;
+        } else if (targetName === AI_TABLE_FIELD_HEAD) {
+            content = this.getOverflowFieldNameTooltip(fieldId);
+        }
+
+        if (!content) {
             this.hideFieldDescriptionTooltip();
             return;
         }
@@ -1071,7 +1115,11 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         }
         this.fieldDescriptionTooltipRect.set(rect);
 
-        if (this.fieldDescriptionTooltipFieldId === fieldId && this.fieldDescriptionTooltipRef) {
+        if (
+            this.fieldDescriptionTooltipFieldId === fieldId &&
+            this.fieldDescriptionTooltipContent === content &&
+            this.fieldDescriptionTooltipRef
+        ) {
             return;
         }
 
@@ -1086,7 +1134,34 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             hideDelay: 100
         });
         this.fieldDescriptionTooltipFieldId = fieldId;
-        this.fieldDescriptionTooltipRef.show(description);
+        this.fieldDescriptionTooltipContent = content;
+        this.fieldDescriptionTooltipRef.show(content);
+    }
+
+    private getOverflowFieldNameTooltip(fieldId: string): string | null {
+        const field = this.aiTable.fieldsMap()[fieldId];
+        if (!field) {
+            return null;
+        }
+        const columnIndex = this.aiTable.context!.visibleColumnsIndexMap().get(fieldId);
+        if (columnIndex == null) {
+            return null;
+        }
+        const width = this.coordinate().getColumnWidth(columnIndex);
+        const hasDescription = !!field.description?.trim();
+        // hover 表头时 more 可见，与 field-head 布局保持一致
+        const layout = getFieldHeadLayout({
+            width,
+            hasDescription,
+            iconVisible: true
+        });
+        const fieldName = field.name.replace(/\r|\n/g, ' ');
+        this.fieldHeadTextMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
+        const { width: naturalWidth } = this.fieldHeadTextMeasure.measureText(fieldName);
+        if (naturalWidth > Math.max(layout.availableTextWidth, 0)) {
+            return field.name;
+        }
+        return null;
     }
 
     private hideFieldDescriptionTooltip(resetRect = true) {
@@ -1095,6 +1170,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             this.fieldDescriptionTooltipRef = null;
         }
         this.fieldDescriptionTooltipFieldId = null;
+        this.fieldDescriptionTooltipContent = null;
         if (resetRect) {
             this.fieldDescriptionTooltipRect.set(null);
         }
@@ -1224,6 +1300,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private horizontalScroll = (e: any) => {
         const { scrollLeft } = e.target;
+        this.hideFieldDescriptionTooltip();
         this.aiTable.context!.setScrollState({
             scrollLeft,
             isScrolling: true
@@ -1233,6 +1310,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private verticalScroll(e: any) {
         const { scrollTop } = e.target;
+        this.hideFieldDescriptionTooltip();
         this.aiTable.context!.setScrollState({
             scrollTop,
             isScrolling: true

@@ -68,4 +68,12 @@ export class AITableDomGrid extends AITableGridBase implements OnInit {
             fieldMenus: this.fieldMenus()
         });
     }
+
+    openFieldDescription(e: Event, field: AITableField, fieldAction: HTMLElement) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = (e.currentTarget as HTMLElement) || (e.target as HTMLElement);
+        const rect = target.getBoundingClientRect();
+        this.openEditFieldDescription(field, fieldAction, { x: rect.left, y: rect.bottom });
+    }
 }
