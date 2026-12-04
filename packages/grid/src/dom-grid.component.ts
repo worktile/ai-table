@@ -12,6 +12,7 @@ import { ThyProgress } from 'ngx-tethys/progress';
 import { ThyRate } from 'ngx-tethys/rate';
 import { ThyStopPropagationDirective } from 'ngx-tethys/shared';
 import { ThyTag } from 'ngx-tethys/tag';
+import { ThyTooltipDirective } from 'ngx-tethys/tooltip';
 import { SelectOptionComponent } from './components';
 import { AITableField } from '@ai-table/utils';
 import { AITableGridBase } from './grid-base.component';
@@ -47,7 +48,8 @@ import { AITableGridFieldService } from './services/field.service';
         SelectOptionComponent,
         UserPipe,
         SelectSettingPipe,
-        MemberSettingPipe
+        MemberSettingPipe,
+        ThyTooltipDirective
     ],
     providers: [AITableGridEventService, AITableGridFieldService]
 })

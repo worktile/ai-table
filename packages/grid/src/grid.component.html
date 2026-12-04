@@ -14,6 +14,15 @@
             (koTouchmove)="stageTouchmove($event)"
             (koTouchend)="stageTouchend($event)"
         >
+            <div
+                #fieldDescriptionTooltipHost
+                class="ai-table-field-description-tooltip-host"
+                [class.visible]="!!fieldDescriptionTooltipRect()"
+                [style.left.px]="fieldDescriptionTooltipRect()?.left || 0"
+                [style.top.px]="fieldDescriptionTooltipRect()?.top || 0"
+                [style.width.px]="fieldDescriptionTooltipRect()?.width || 0"
+                [style.height.px]="fieldDescriptionTooltipRect()?.height || 0"
+            ></div>
             @if (domToolTips().length > 0) {
                 <div
                     class="ai-table-left-background-wrapper"

@@ -66,6 +66,7 @@ export interface AITableFieldHeadConfig {
     iconVisible?: boolean;
     isSelected?: boolean;
     isHoverIcon?: boolean;
+    isHoverDescriptionIcon?: boolean;
     isFirstHead?: boolean;
     showExpandIcon?: boolean;
 }

@@ -1,0 +1,16 @@
+<form thyForm name="editFieldDescriptionForm" thyLayout="vertical">
+    <thy-form-group [thyLabelText]="i18nTexts().fieldDescription">
+        <textarea
+            thyInput
+            [thyAutofocus]="true"
+            name="fieldDescription"
+            [(ngModel)]="description"
+            [placeholder]="i18nTexts().fieldDescriptionPlaceholder"
+            maxlength="256"
+        ></textarea>
+    </thy-form-group>
+    <thy-form-group-footer thyAlign="right">
+        <button thyButton="default" thyAppearance="link" (click)="cancel()" thySize="sm">{{ i18nTexts().cancel }}</button>
+        <button thyButton="primary" (click)="confirm()" thySize="sm">{{ i18nTexts().confirm }}</button>
+    </thy-form-group-footer>
+</form>

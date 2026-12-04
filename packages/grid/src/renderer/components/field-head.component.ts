@@ -5,6 +5,7 @@ import {
     AI_TABLE_ACTION_COMMON_SIZE,
     AI_TABLE_CELL_PADDING,
     AI_TABLE_FIELD_HEAD,
+    AI_TABLE_FIELD_HEAD_DESCRIPTION,
     AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE,
     AI_TABLE_FIELD_HEAD_MORE,
     AI_TABLE_FIELD_HEAD_OPACITY_LINE,
@@ -16,6 +17,7 @@ import {
     Colors,
     DEFAULT_FONT_SIZE,
     IconPathMap,
+    InfoCirclePath,
     MoreStandOutlinedPath
 } from '../../constants';
 import { AITableFieldHeadConfig } from '../../types';
@@ -32,6 +34,9 @@ import { AITableTextComponent } from './text.component';
             <ko-group>
                 <ai-table-field-icon [config]="fieldIconConfig()"></ai-table-field-icon>
                 <ai-table-text [config]="textConfig()"></ai-table-text>
+                @if (hasDescription()) {
+                    <ai-table-icon [config]="descriptionIconConfig()"></ai-table-icon>
+                }
                 @if (config().iconVisible) {
                     <ai-table-icon [config]="moreIconConfig()"></ai-table-icon>
                 }
@@ -49,13 +54,17 @@ export class AITableFieldHead {
 
     textMeasure = TextMeasure();
 
+    hasDescription = computed(() => !!this.config().field.description?.trim());
+
     availableTextWidth = computed(() => {
         const { width, iconVisible } = this.config();
+        const descriptionWidth = this.hasDescription() ? AI_TABLE_ICON_COMMON_SIZE + AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE : 0;
         return (
             width -
             (iconVisible
                 ? 2 * (AI_TABLE_CELL_PADDING + AI_TABLE_ICON_COMMON_SIZE + AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE)
-                : 2 * AI_TABLE_CELL_PADDING + AI_TABLE_ICON_COMMON_SIZE + AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE)
+                : 2 * AI_TABLE_CELL_PADDING + AI_TABLE_ICON_COMMON_SIZE + AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE) -
+            descriptionWidth
         );
     });
 
@@ -121,6 +130,24 @@ export class AITableFieldHead {
             height: height + 2,
             text: field.name,
             lineHeight: AI_TABLE_TEXT_LINE_HEIGHT
+        };
+    });
+
+    descriptionIconConfig = computed(() => {
+        const { field, height, isHoverDescriptionIcon } = this.config();
+        return {
+            name: generateTargetName({
+                targetName: AI_TABLE_FIELD_HEAD_DESCRIPTION,
+                fieldId: field._id
+            }),
+            x: this.textOffset + Math.max(this.textData().width, AI_TABLE_FIELD_HEAD_TEXT_MIN_WIDTH) + AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE,
+            y: (height - AI_TABLE_ICON_COMMON_SIZE) / 2,
+            data: InfoCirclePath,
+            fill: isHoverDescriptionIcon ? Colors.primary : Colors.gray600,
+            background: Colors.transparent,
+            backgroundWidth: AI_TABLE_ICON_COMMON_SIZE,
+            backgroundHeight: AI_TABLE_ICON_COMMON_SIZE,
+            size: AI_TABLE_ICON_COMMON_SIZE
         };
     });
 
