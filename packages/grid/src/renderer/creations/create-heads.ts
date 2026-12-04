@@ -1,4 +1,10 @@
-import { AI_TABLE_FIELD_HEAD, AI_TABLE_FIELD_HEAD_HEIGHT, AI_TABLE_FIELD_HEAD_MORE, Colors } from '../../constants';
+import {
+    AI_TABLE_FIELD_HEAD,
+    AI_TABLE_FIELD_HEAD_DESCRIPTION,
+    AI_TABLE_FIELD_HEAD_HEIGHT,
+    AI_TABLE_FIELD_HEAD_MORE,
+    Colors
+} from '../../constants';
 import { AITableColumnHeadsConfig, AITableFieldHeadConfig } from '../../types';
 
 export const createColumnHeads = (config: AITableColumnHeadsConfig) => {
@@ -9,14 +15,17 @@ export const createColumnHeads = (config: AITableColumnHeadsConfig) => {
     const fields = aiTable.gridData().fields;
 
     const getFieldHeadStatus = (fieldId: string) => {
+        const isCurrentField = fields[pointColumnIndex]?._id === fieldId;
         const iconVisible =
-            [AI_TABLE_FIELD_HEAD, AI_TABLE_FIELD_HEAD_MORE].includes(pointTargetName) && fields[pointColumnIndex]?._id === fieldId;
-        const isHoverIcon = pointTargetName === AI_TABLE_FIELD_HEAD_MORE && fields[pointColumnIndex]?._id === fieldId;
+            [AI_TABLE_FIELD_HEAD, AI_TABLE_FIELD_HEAD_MORE, AI_TABLE_FIELD_HEAD_DESCRIPTION].includes(pointTargetName) && isCurrentField;
+        const isHoverIcon = pointTargetName === AI_TABLE_FIELD_HEAD_MORE && isCurrentField;
+        const isHoverDescriptionIcon = pointTargetName === AI_TABLE_FIELD_HEAD_DESCRIPTION && isCurrentField;
         const isSelected = aiTable.selection().selectedFields.has(fieldId);
         return {
             iconVisible,
             isSelected,
-            isHoverIcon
+            isHoverIcon,
+            isHoverDescriptionIcon
         };
     };
 
@@ -34,7 +43,7 @@ export const createColumnHeads = (config: AITableColumnHeadsConfig) => {
         if (field == null) continue;
         const x = coordinate.getColumnOffset(columnIndex);
         const columnWidth = coordinate.getColumnWidth(columnIndex);
-        const { iconVisible, isSelected, isHoverIcon } = getFieldHeadStatus(field._id);
+        const { iconVisible, isSelected, isHoverIcon, isHoverDescriptionIcon } = getFieldHeadStatus(field._id);
         const fieldHead = {
             x,
             y: 0,
@@ -45,6 +54,7 @@ export const createColumnHeads = (config: AITableColumnHeadsConfig) => {
             iconVisible: noMoreIcon ? false : iconVisible,
             isSelected,
             isHoverIcon,
+            isHoverDescriptionIcon,
             isFirstHead: columnIndex === 0,
             showExpandIcon: !!aiTable.context?.recordDetailConfig?.()?.showExpandIcon
         };

@@ -30,6 +30,12 @@ export interface AITableEditFieldOptions {
     position?: { x: number; y: number };
 }
 
+export interface AITableEditFieldDescriptionOptions {
+    field: AITableField;
+    origin: HTMLElement | ElementRef<any>;
+    position?: { x: number; y: number };
+}
+
 export interface AITableFieldMenuOptions {
     fieldId: string;
     fieldMenus: AITableFieldMenuItem[];

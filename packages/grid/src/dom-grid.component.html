@@ -10,9 +10,17 @@
             [ngClass]="{ highlight: aiTable.selection().selectedFields.has(field._id) }"
         >
             <!-- [ngStyle]="{ width: gridData().fieldsSizeMap[field._id] + 'px' }" -->
-            <span class="text-truncate">
+            <span class="text-truncate d-flex align-items-center">
                 <thy-icon [thyIconName]="field.icon!" class="mr-2 text-muted"></thy-icon>
                 <span>{{ field.name }}</span>
+                @if (field.description?.trim(); as description) {
+                    <thy-icon
+                        class="ml-1 text-muted"
+                        thyIconName="info-circle"
+                        [thyTooltip]="description"
+                        (click)="openFieldDescription($event, field, fieldAction)"
+                    ></thy-icon>
+                }
             </span>
             <a
                 href="javascript:;"

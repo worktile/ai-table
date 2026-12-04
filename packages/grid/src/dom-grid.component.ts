@@ -12,6 +12,7 @@ import { ThyProgress } from 'ngx-tethys/progress';
 import { ThyRate } from 'ngx-tethys/rate';
 import { ThyStopPropagationDirective } from 'ngx-tethys/shared';
 import { ThyTag } from 'ngx-tethys/tag';
+import { ThyTooltipDirective } from 'ngx-tethys/tooltip';
 import { SelectOptionComponent } from './components';
 import { AITableField } from '@ai-table/utils';
 import { AITableGridBase } from './grid-base.component';
@@ -47,7 +48,8 @@ import { AITableGridFieldService } from './services/field.service';
         SelectOptionComponent,
         UserPipe,
         SelectSettingPipe,
-        MemberSettingPipe
+        MemberSettingPipe,
+        ThyTooltipDirective
     ],
     providers: [AITableGridEventService, AITableGridFieldService]
 })
@@ -65,5 +67,13 @@ export class AITableDomGrid extends AITableGridBase implements OnInit {
             fieldId: field._id,
             fieldMenus: this.fieldMenus()
         });
+    }
+
+    openFieldDescription(e: Event, field: AITableField, fieldAction: HTMLElement) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = (e.currentTarget as HTMLElement) || (e.target as HTMLElement);
+        const rect = target.getBoundingClientRect();
+        this.openEditFieldDescription(field, fieldAction, { x: rect.left, y: rect.bottom });
     }
 }
