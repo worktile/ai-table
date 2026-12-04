@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AITableField } from '@ai-table/utils';
 import { ThyButton } from 'ngx-tethys/button';
@@ -22,22 +22,17 @@ import { AITableGridI18nKey, getI18nTextByKey } from '../../utils/i18n';
             :host {
                 width: 320px;
             }
-
-            textarea {
-                min-height: 88px;
-                resize: vertical;
-            }
         `
     ]
 })
-export class AITableFieldDescriptionSetting implements OnInit {
+export class AITableFieldDescriptionSetting {
     readonly aiTable = input.required<AITable>();
 
     readonly aiEditField = input.required<AITableField>();
 
     readonly setFieldDescription = output<string | null>();
 
-    description = '';
+    readonly description = linkedSignal(() => this.aiEditField().description || '');
 
     private thyPopoverRef = inject(ThyPopoverRef<unknown>);
 
@@ -50,12 +45,8 @@ export class AITableFieldDescriptionSetting implements OnInit {
         };
     });
 
-    ngOnInit(): void {
-        this.description = this.aiEditField().description || '';
-    }
-
     confirm() {
-        const value = this.description.trim();
+        const value = this.description().trim();
         this.setFieldDescription.emit(value || null);
         this.thyPopoverRef.close();
     }
