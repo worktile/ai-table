@@ -15,7 +15,7 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
             [thyAutofocus]="autoFocus()"
             [(ngModel)]="modelValue"
             (ngModelChange)="valueChange()"
-            (thyEnter)="updateValue()"
+            (thyEnter)="onEnter($event)"
             (blur)="updateValue()"
             thySize="lg"
         ></textarea>
@@ -59,6 +59,14 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     valueChange() {
         this.updateStyle();
+    }
+
+    onEnter(event: KeyboardEvent) {
+        if (event.shiftKey) {
+            return;
+        }
+        event.preventDefault();
+        this.updateValue();
     }
 
     updateValue() {
