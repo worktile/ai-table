@@ -17,12 +17,17 @@ export default function setNode(aiTable: AITable, sharedType: SharedType, action
         if (nodeIndex > -1) {
             const node = sharedNodes.get(nodeIndex) as SyncMapElement;
             Object.entries(action.newProperties).forEach(([key, value]) => {
+                if (key === 'path' || key === 'svg') {
+                    return;
+                }
                 if (value == null) {
                     node.delete(key);
                 } else {
                     node.set(key, value);
                 }
             });
+            node.delete('path');
+            node.delete('svg');
             Object.entries(action.properties).forEach(([key]) => {
                 if (!action.newProperties.hasOwnProperty(key)) {
                     node.delete(key);
