@@ -156,7 +156,7 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
                 };
             }
 
-            return _.omit({ ...item, ...field, name, settings }, ['path', 'svg']);
+            return _.omit({ ...item, ...field, name, settings }, 'path');
         });
         setTimeout(() => {
             this.thyPopoverRef.updatePosition();

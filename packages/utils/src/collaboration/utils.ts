@@ -96,14 +96,9 @@ export function toAITableSharedType(
     );
 }
 
-const unstoredIconKeys = ['path', 'svg'];
-
 export function toMapSyncElement(node: any): SyncMapElement {
     const element: SyncMapElement = new Y.Map();
     for (const key in node) {
-        if (unstoredIconKeys.includes(key)) {
-            continue;
-        }
         element.set(key, !isNumber(node[key]) && ObjectID.isValid(node[key]) ? node[key].toString() : node[key]);
     }
     return element;
