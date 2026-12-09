@@ -227,19 +227,34 @@ export class AITableGridBase implements OnInit {
         }
     }
 
+    canEditFieldDescription(field: AITableField): boolean {
+        if (this.aiReadonly()) {
+            return false;
+        }
+        const editDescriptionMenu = this.fieldMenus().find((menu) => menu.type === 'editFieldDescription');
+        if (!editDescriptionMenu?.exec) {
+            return false;
+        }
+        const fieldSignal = signal(field);
+        if (editDescriptionMenu.hidden?.(this.aiTable, fieldSignal)) {
+            return false;
+        }
+        if (editDescriptionMenu.disabled?.(this.aiTable, fieldSignal)) {
+            return false;
+        }
+        return true;
+    }
+
     openEditFieldDescription(
         field: AITableField,
         origin: HTMLElement | ElementRef<any>,
         position: { x: number; y: number }
     ) {
-        if (this.aiReadonly()) {
+        if (!this.canEditFieldDescription(field)) {
             return;
         }
         const editDescriptionMenu = this.fieldMenus().find((menu) => menu.type === 'editFieldDescription');
-        if (!editDescriptionMenu?.exec) {
-            return;
-        }
-        return editDescriptionMenu.exec(this.aiTable, signal(field), origin, position);
+        return editDescriptionMenu?.exec?.(this.aiTable, signal(field), origin, position);
     }
 
     public subscribeEvents() {

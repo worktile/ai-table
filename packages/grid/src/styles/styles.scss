@@ -170,15 +170,10 @@
         }
     }
 
-    .ai-table-field-description-tooltip-host {
+    .ai-table-field-head-tooltip-host {
         position: absolute;
         pointer-events: none;
         z-index: 1;
-        opacity: 0;
-
-        &.visible {
-            opacity: 1;
-        }
     }
 
     .ai-table-left-background-wrapper {

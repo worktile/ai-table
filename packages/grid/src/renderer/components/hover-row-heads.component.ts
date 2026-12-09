@@ -3,7 +3,9 @@ import { KoContainer, KoShape } from '../../angular-konva';
 import {
     AI_TABLE_CELL_PADDING,
     AI_TABLE_FIELD_HEAD,
+    AI_TABLE_FIELD_HEAD_DESCRIPTION,
     AI_TABLE_FIELD_HEAD_HEIGHT,
+    AI_TABLE_FIELD_HEAD_MORE,
     AI_TABLE_ROW_DRAG,
     AI_TABLE_ROW_DRAG_ICON_WIDTH,
     AI_TABLE_ROW_HEAD,
@@ -11,6 +13,8 @@ import {
     AI_TABLE_ROW_SELECT_CHECKBOX,
     Colors
 } from '../../constants';
+
+const AI_TABLE_FIELD_HEAD_TARGETS = [AI_TABLE_FIELD_HEAD, AI_TABLE_FIELD_HEAD_MORE, AI_TABLE_FIELD_HEAD_DESCRIPTION];
 import { RendererContext } from '../../core';
 import { AITableAreaType, AITableCheckType, AITablePointPosition, AITableRowHeadsConfig, AITableRowType } from '../../types';
 import { generateTargetName } from '../../utils';
@@ -86,7 +90,10 @@ export class AITableHoverRowHeads {
             let isHoverRow;
             if (pointRowIndex > -1 && !!context.linearRows().length && pointRowIndex < context.linearRows().length) {
                 const { type: pointRowType, _id: pointRecordId } = context.linearRows()[pointRowIndex];
-                isHoverRow = recordId === pointRecordId && pointRowType === AITableRowType.record && targetName !== AI_TABLE_FIELD_HEAD;
+                isHoverRow =
+                    recordId === pointRecordId &&
+                    pointRowType === AITableRowType.record &&
+                    !AI_TABLE_FIELD_HEAD_TARGETS.includes(targetName);
             }
 
             let operationGroup: { recordId: string; y: number; bgConfig: any; iconConfig?: any; dragConfig?: any };

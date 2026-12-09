@@ -47,6 +47,11 @@ export class AITableFieldDescriptionSetting {
 
     confirm() {
         const value = this.description().trim();
+        const original = (this.aiEditField().description || '').trim();
+        if (value === original) {
+            this.thyPopoverRef.close();
+            return;
+        }
         this.setFieldDescription.emit(value || null);
         this.thyPopoverRef.close();
     }

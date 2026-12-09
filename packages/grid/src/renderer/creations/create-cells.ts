@@ -1,13 +1,17 @@
 import { AIRecordFieldIdPath } from '@ai-table/utils';
 import {
     AI_TABLE_FIELD_HEAD,
+    AI_TABLE_FIELD_HEAD_DESCRIPTION,
     AI_TABLE_FIELD_HEAD_HEIGHT,
     AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE,
+    AI_TABLE_FIELD_HEAD_MORE,
     AI_TABLE_OFFSET,
     AI_TABLE_ROW_ADD_BUTTON,
     AI_TABLE_ROW_HEIGHT,
     DEFAULT_FONT_STYLE
 } from '../../constants';
+
+const AI_TABLE_FIELD_HEAD_TARGETS = [AI_TABLE_FIELD_HEAD, AI_TABLE_FIELD_HEAD_MORE, AI_TABLE_FIELD_HEAD_DESCRIPTION];
 import { AITable, AITableQueries, RendererContext } from '../../core';
 import { AITableCellsDrawerConfig, AITableLinearRowGroup, AITableRender, AITableRowType } from '../../types';
 import { FieldModelMap, getCellHorizontalPosition, getCoverCell } from '../../utils';
@@ -319,5 +323,5 @@ const isSelectedRecord = (recordId: string, aiTable: AITable): boolean => {
 };
 
 const isHoverRecord = (isHover: boolean, targetName: string): boolean => {
-    return isHover && targetName !== AI_TABLE_FIELD_HEAD;
+    return isHover && !AI_TABLE_FIELD_HEAD_TARGETS.includes(targetName);
 };

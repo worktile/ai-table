@@ -9,7 +9,6 @@ import {
     AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE,
     AI_TABLE_FIELD_HEAD_MORE,
     AI_TABLE_FIELD_HEAD_OPACITY_LINE,
-    AI_TABLE_FIELD_HEAD_TEXT_MIN_WIDTH,
     AI_TABLE_ICON_COMMON_SIZE,
     AI_TABLE_OFFSET,
     AI_TABLE_ROW_HEAD_EXPAND_WIDTH,
@@ -21,7 +20,7 @@ import {
     MoreStandOutlinedPath
 } from '../../constants';
 import { AITableFieldHeadConfig } from '../../types';
-import { generateTargetName, getFieldHeadLayout, TextMeasure } from '../../utils';
+import { generateTargetName, getFieldHeadLayout, TextMeasure, truncateFieldHeadText } from '../../utils';
 import { AITableFieldIcon } from './field-icon.component';
 import { AITableIcon } from './icon.component';
 import { AITableTextComponent } from './text.component';
@@ -66,23 +65,11 @@ export class AITableFieldHead {
     });
 
     textData = computed(() => {
-        const fieldName = this.config().field.name.replace(/\r|\n/g, ' ');
+        const fieldName = this.config().field.name;
         const available = Math.max(this.layout().availableTextWidth, 0);
         this.textMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
         const ctx = this.textMeasure.context;
-        const natural = ctx?.measureText(fieldName).width ?? 0;
-        if (!ctx || natural <= available) {
-            return { text: fieldName, width: Math.min(natural, available), isOverflow: false };
-        }
-        // 自行截断：避免依赖 Konva ellipsis（CJK 下空隙偏大）
-        const ellipsis = '…';
-        const ellipsisWidth = ctx.measureText(ellipsis).width;
-        let end = fieldName.length;
-        while (end > 0 && ctx.measureText(fieldName.slice(0, end)).width + ellipsisWidth > available) {
-            end--;
-        }
-        const text = `${end > 0 ? fieldName.slice(0, end) : fieldName[0] || ''}${ellipsis}`;
-        return { text, width: Math.min(ctx.measureText(text).width, available), isOverflow: true };
+        return truncateFieldHeadText(fieldName, available, (text) => ctx?.measureText(text).width ?? 0);
     });
 
     textLayoutWidth = computed(() => {
@@ -91,7 +78,8 @@ export class AITableFieldHead {
         if (this.textData().isOverflow || measured >= available) {
             return available;
         }
-        return Math.min(Math.max(measured, Math.min(AI_TABLE_FIELD_HEAD_TEXT_MIN_WIDTH, available)), available);
+        // 使用实测宽度，避免短列名被 TEXT_MIN_WIDTH 撑开导致 description 图标离文字过远
+        return measured;
     });
 
     groupConfig = computed<Partial<StageConfig>>(() => {
