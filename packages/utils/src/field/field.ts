@@ -1,6 +1,7 @@
 import { AITableFieldType } from '../types';
 import {
     AttachmentFieldBase,
+    CascadeSelectFieldBase,
     CheckboxFieldBase,
     DateFieldBase,
     FieldBase,
@@ -18,6 +19,7 @@ export const FieldModelBaseMap: Record<AITableFieldType, FieldBase> = {
     [AITableFieldType.text]: new TextFieldBase(),
     [AITableFieldType.richText]: new RichTextFieldBase(),
     [AITableFieldType.select]: new SelectFieldBase(),
+    [AITableFieldType.cascadeSelect]: new CascadeSelectFieldBase(),
     [AITableFieldType.date]: new DateFieldBase(),
     [AITableFieldType.createdAt]: new DateFieldBase(),
     [AITableFieldType.updatedAt]: new DateFieldBase(),

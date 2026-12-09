@@ -1,5 +1,6 @@
 export * from '../../../core';
 export * from './attachment';
+export * from './cascade-select';
 export * from './date';
 export * from './link';
 export * from './member';

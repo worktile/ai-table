@@ -11,6 +11,7 @@ import {
     RateField,
     RichTextField,
     SelectField,
+    CascadeSelectField,
     TextField
 } from './model';
 import { CheckboxField } from './model/checkbox';
@@ -34,6 +35,7 @@ export const FieldModelMap: Record<AITableFieldType | string, FieldOperable<unkn
     [AITableFieldType.text]: new TextField(),
     [AITableFieldType.richText]: new RichTextField(),
     [AITableFieldType.select]: new SelectField(),
+    [AITableFieldType.cascadeSelect]: new CascadeSelectField(),
     [AITableFieldType.date]: new DateField(),
     [AITableFieldType.createdAt]: new DateField(),
     [AITableFieldType.updatedAt]: new DateField(),

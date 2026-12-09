@@ -26,5 +26,5 @@
             "ES2022"
         ]
     },
-    "exclude": []
+    "exclude": ["**/*.spec.ts"]
 }
