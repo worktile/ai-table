@@ -134,7 +134,7 @@ export const CopyFieldPropertyItem = (aiTable: AITable, actions: AITableActions)
                 originId: field()._id,
                 isDuplicate: true,
                 defaultValue: {
-                    ...field(),
+                    ..._.omit(field(), 'path'),
                     _id: idCreator(),
                     name: newFieldName
                 }
