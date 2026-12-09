@@ -968,7 +968,10 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                         origin: this.containerElement(),
                         position,
                         editOrigin: editOrigin,
-                        editFieldPosition
+                        editFieldPosition,
+                        execMenuCallback: ({ popoverRef }) => {
+                            this.bindFieldPopoverRef(popoverRef);
+                        }
                     });
                     this.bindFieldPopoverRef(menuRef);
                 }
@@ -1170,7 +1173,9 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         this.fieldHeadTooltipRef = this.tooltipService.create(hostRef, {
             placement: 'bottom',
             showDelay: 200,
-            hideDelay: 100
+            hideDelay: 100,
+            contentClass:
+                targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION ? 'ai-table-field-description-tooltip' : undefined
         });
         this.fieldHeadTooltipFieldId = fieldId;
         this.fieldHeadTooltipContent = content;
@@ -1230,7 +1235,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         // 与 field-head 一致使用原始 measureText 宽度，避免 Math.ceil 导致小数像素边界误判
         const naturalWidth = this.fieldHeadTextMeasure.context?.measureText(fieldName).width ?? 0;
         if (naturalWidth > Math.max(layout.availableTextWidth, 0)) {
-            return field.name;
+            return fieldName;
         }
         return null;
     }
@@ -1373,6 +1378,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     private horizontalScroll = (e: any) => {
         const { scrollLeft } = e.target;
         this.hideFieldHeadTooltip();
+        this.setDefaultPointPosition();
         this.aiTable.context!.setScrollState({
             scrollLeft,
             isScrolling: true
@@ -1383,6 +1389,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     private verticalScroll(e: any) {
         const { scrollTop } = e.target;
         this.hideFieldHeadTooltip();
+        this.setDefaultPointPosition();
         this.aiTable.context!.setScrollState({
             scrollTop,
             isScrolling: true

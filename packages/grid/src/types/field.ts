@@ -2,6 +2,7 @@ import { ElementRef, Signal } from '@angular/core';
 import { AITable } from '../core';
 import { AITableField, AITableReferences, SelectSettings } from '@ai-table/utils';
 import { Constructor } from 'ngx-tethys/core';
+import { ThyPopoverRef } from 'ngx-tethys/popover';
 
 export interface AITableFieldMenuItem {
     type: string;
@@ -43,4 +44,5 @@ export interface AITableFieldMenuOptions {
     origin?: any;
     position?: { x: number; y: number };
     editFieldPosition?: { x: number; y: number };
+    execMenuCallback?: (data: { menu: AITableFieldMenuItem; popoverRef?: ThyPopoverRef<any> }) => void;
 }

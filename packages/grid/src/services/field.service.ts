@@ -55,7 +55,7 @@ export class AITableGridFieldService {
     }
 
     openFieldMenu(aiTable: AITable, options: AITableFieldMenuOptions) {
-        const { origin, editOrigin, position, fieldId, fieldMenus } = options;
+        const { origin, editOrigin, position, fieldId, fieldMenus, execMenuCallback } = options;
         const ref = this.thyPopover.open(AITableFieldMenu, {
             origin,
             originPosition: position,
@@ -67,7 +67,8 @@ export class AITableGridFieldService {
                 position: options.editFieldPosition,
                 aiTable,
                 fieldId,
-                fieldMenus
+                fieldMenus,
+                execMenuCallback
             }
         });
         return ref;
