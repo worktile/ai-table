@@ -9,7 +9,6 @@ import {
     AI_TABLE_ROW_BLANK_HEIGHT,
     AI_TABLE_OFFSET,
     AI_TABLE_CELL,
-    AI_TABLE_CELL_BORDER,
     AI_TABLE_PROGRESS_BAR_HEIGHT,
     AI_TABLE_PROGRESS_TEXT_WIDTH,
     AI_TABLE_PROGRESS_BAR_RADIUS,
@@ -24,9 +23,6 @@ import {
 @Component({
     selector: 'ai-table-progress',
     template: `
-        @if (!readonly()) {
-            <ko-rect [config]="whiteBgConfig()"></ko-rect>
-        }
         <ko-rect [config]="railConfig()" (koClick)="koClick($event)"></ko-rect>
         <ko-rect [config]="trackConfig()" (koClick)="koClick($event)"></ko-rect>
         <ko-rect
@@ -76,34 +72,6 @@ export class AITableCellProgress extends CoverCellBase {
             return 0;
         }
         return transformValue;
-    });
-
-    readonly whiteBgConfig = computed(() => {
-        const { aiTable, render, field, recordId, coordinate } = this.config()!;
-        const pointPosition = aiTable.context!.pointPosition();
-        const { x, y, groupOffset = 0 } = render;
-        const { columnIndex } = pointPosition;
-
-        const hasSelectedArea =
-            aiTable.selection().selectedCells.size > 0 ||
-            aiTable.selection().selectedRecords.size > 0 ||
-            aiTable.selection().selectedFields.size > 0;
-
-        const bgColor = hasSelectedArea ? null : Colors.white;
-
-        return {
-            x: x - groupOffset - AI_TABLE_CELL_PADDING + AI_TABLE_CELL_BORDER / 2,
-            y: y + AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET,
-            width: coordinate.getColumnWidth(columnIndex) - (AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET) * 2 + AI_TABLE_CELL_BORDER / 2,
-            height: coordinate.rowHeight - (AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET) - 1,
-            fill: bgColor,
-            stroke: bgColor,
-            name: generateTargetName({
-                targetName: AI_TABLE_CELL,
-                fieldId: field._id,
-                recordId
-            })
-        };
     });
 
     readonly railConfig = computed(() => {
