@@ -73,6 +73,8 @@ export interface AITableField {
     width?: number;
     hidden?: boolean;
     frozen?: boolean;
+    /** 列描述，设置后表头显示 info 图标，hover 可查看 */
+    description?: string;
     stat_type?: AITableFieldStatType;
     settings?: AITableFieldSettings;
 }

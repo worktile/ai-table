@@ -21,6 +21,7 @@ import {
     addRecords,
     updateFieldValues,
     EditFieldPropertyItem,
+    EditFieldDescriptionItem,
     CopyFieldPropertyItem,
     copyRecords
 } from '@ai-table/state';
@@ -56,6 +57,7 @@ export class TableFieldMenuExample {
             fieldMenus: (aiTable: AITable) => {
                 return [
                     { ...EditFieldPropertyItem(aiTable as AIViewTable, this.actions, this.references()), hidden: () => readonly } as any,
+                    { ...EditFieldDescriptionItem(aiTable as AIViewTable), hidden: () => readonly } as any,
                     {
                         ...CopyFieldPropertyItem(aiTable as AIViewTable, this.actions),
                         hidden: () => readonly

@@ -28,6 +28,7 @@ import {
     CopyCellsItem,
     DividerMenuItem,
     EditFieldPropertyItem,
+    EditFieldDescriptionItem,
     CopyFieldPropertyItem,
     AddFieldBeforeItem,
     AddFieldAfterItem,
@@ -250,6 +251,7 @@ export class DemoTableContent {
             fieldMenus: (aiTable: AITable) => {
                 return [
                     { ...EditFieldPropertyItem(aiTable, this.actions, this.references()), hidden: () => readonly } as any,
+                    { ...EditFieldDescriptionItem(aiTable), hidden: () => readonly } as any,
                     {
                         ...CopyFieldPropertyItem(aiTable, this.actions),
                         hidden: () => readonly
@@ -338,6 +340,7 @@ export class DemoTableContent {
             recordDetailFieldMenus: (aiTable: AITable) => {
                 return [
                     { ...EditFieldPropertyItem(aiTable, this.actions, this.references()), hidden: () => readonly } as any,
+                    { ...EditFieldDescriptionItem(aiTable), hidden: () => readonly } as any,
                     {
                         ...CopyFieldPropertyItem(aiTable, this.actions),
                         hidden: () => readonly
