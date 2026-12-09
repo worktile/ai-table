@@ -993,11 +993,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                     y: descriptionContainerRect.y + descriptionRect.y + descriptionRect.height
                 };
                 this.hideFieldHeadTooltip();
-                const descriptionPopoverRef = this.openEditFieldDescription(
-                    field,
-                    this.containerElement(),
-                    descriptionPosition
-                );
+                const descriptionPopoverRef = this.openEditFieldDescription(field, this.containerElement(), descriptionPosition);
                 this.bindFieldPopoverRef(descriptionPopoverRef);
                 break;
             }
@@ -1150,13 +1146,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
         if (sameTarget) {
             const prev = this.fieldHeadTooltipRect();
-            if (
-                prev &&
-                prev.left === rect.left &&
-                prev.top === rect.top &&
-                prev.width === rect.width &&
-                prev.height === rect.height
-            ) {
+            if (prev && prev.left === rect.left && prev.top === rect.top && prev.width === rect.width && prev.height === rect.height) {
                 return;
             }
             this.fieldHeadTooltipRect.set(rect);
@@ -1174,8 +1164,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             placement: 'bottom',
             showDelay: 200,
             hideDelay: 100,
-            contentClass:
-                targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION ? 'ai-table-field-description-tooltip' : undefined
+            contentClass: targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION ? 'ai-table-field-description-tooltip' : undefined
         });
         this.fieldHeadTooltipFieldId = fieldId;
         this.fieldHeadTooltipContent = content;
@@ -1378,7 +1367,6 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     private horizontalScroll = (e: any) => {
         const { scrollLeft } = e.target;
         this.hideFieldHeadTooltip();
-        this.setDefaultPointPosition();
         this.aiTable.context!.setScrollState({
             scrollLeft,
             isScrolling: true
@@ -1389,7 +1377,6 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     private verticalScroll(e: any) {
         const { scrollTop } = e.target;
         this.hideFieldHeadTooltip();
-        this.setDefaultPointPosition();
         this.aiTable.context!.setScrollState({
             scrollTop,
             isScrolling: true
