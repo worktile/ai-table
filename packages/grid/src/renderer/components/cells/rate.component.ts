@@ -21,7 +21,7 @@ import {
     selector: 'ai-table-rate',
     template: `
         @if (!readonly()) {
-            <ko-rect [config]="whiteBgConfig()" (koMousemove)="koMousemove($event)"></ko-rect>
+            <ko-rect [config]="hotAreaConfig()" (koMousemove)="koMousemove($event)"></ko-rect>
         }
         @for (config of starConfigs(); let index = $index; track $index) {
             <ko-path [config]="config" (koClick)="koClick($event, index)"></ko-path>
@@ -43,7 +43,7 @@ export class AITableCellRate extends CoverCellBase {
         return this.config()?.readonly;
     });
 
-    readonly whiteBgConfig = computed(() => {
+    readonly hotAreaConfig = computed(() => {
         const { aiTable, render, field, recordId, coordinate } = this.config()!;
         const pointPosition = aiTable.context!.pointPosition();
         const { x, y, groupOffset = 0 } = render;
