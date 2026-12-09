@@ -49,20 +49,13 @@ export class AITableCellRate extends CoverCellBase {
         const { x, y, groupOffset = 0 } = render;
         const { columnIndex } = pointPosition;
 
-        const hasSelectedArea =
-            aiTable.selection().selectedCells.size > 0 ||
-            aiTable.selection().selectedRecords.size > 0 ||
-            aiTable.selection().selectedFields.size > 0;
-
-        const bgColor = hasSelectedArea ? null : Colors.white;
-
         return {
             x: x - groupOffset - AI_TABLE_CELL_PADDING + AI_TABLE_CELL_BORDER,
             y: y + AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET,
             width: coordinate.getColumnWidth(columnIndex) - (AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET) * 2,
             height: coordinate.rowHeight - (AI_TABLE_CELL_BORDER + AI_TABLE_OFFSET) - 1,
-            fill: bgColor,
-            stroke: bgColor,
+            fill: Colors.transparent,
+            stroke: null,
             zIndex: 0,
             name: generateTargetName({
                 targetName: AI_TABLE_CELL,
