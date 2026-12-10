@@ -73,26 +73,14 @@ export function toSharedType(
 }
 
 export const getRecordsBySharedJson = (recordJsonArray: SharedRecordJsonType[], fields: AITableViewFields): AITableViewRecords => {
-    if (!Array.isArray(recordJsonArray)) {
-        return [];
-    }
-    const records: AITableViewRecords = [];
-    recordJsonArray.forEach((record: SharedRecordJsonType) => {
-        if (!Array.isArray(record)) {
-            return;
-        }
+    return recordJsonArray.map((record: SharedRecordJsonType) => {
         const [systemFieldValues, customFieldValues] = record;
-        const id = getIdBySystemFieldValues(systemFieldValues);
-        if (!id) {
-            return;
-        }
-        records.push({
-            _id: id,
+        return {
+            _id: getIdBySystemFieldValues(systemFieldValues),
             short_id: getShortIdBySystemFieldValues(systemFieldValues),
             ...getTrackableEntityBySystemFieldValues(systemFieldValues),
             positions: getPositionsBySystemFieldValues(systemFieldValues),
             values: getValuesByCustomFieldValues(customFieldValues, fields)
-        });
+        };
     });
-    return records;
 };

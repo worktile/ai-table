@@ -73,22 +73,15 @@ export function translateArrayEvent(sharedType: SharedType, event: Y.YEvent<any>
                     if (isAddOrRemove(targetPath)) {
                         delta.insert?.map((item: Y.Array<any>, index) => {
                             const data = item.toJSON();
-                            if (!Array.isArray(data)) {
-                                return;
-                            }
                             const [systemFieldValues, customFieldValues] = data;
-                            const recordId = getIdBySystemFieldValues(systemFieldValues);
-                            if (!recordId) {
-                                return;
-                            }
                             const sharedFields = sharedType.get('fields')! as Y.Array<SyncMapElement>;
                             const fields = sharedFields.map((fieldElement: SyncMapElement) => {
-                                return fieldElement ? { _id: getSharedMapId(fieldElement) } : undefined;
+                                return { _id: getSharedMapId(fieldElement) };
                             });
                             actions.push({
                                 type: ActionName.AddRecord,
                                 record: {
-                                    _id: recordId,
+                                    _id: getIdBySystemFieldValues(systemFieldValues),
                                     short_id: getShortIdBySystemFieldValues(systemFieldValues),
                                     ...getTrackableEntityBySystemFieldValues(systemFieldValues),
                                     positions: getPositionsBySystemFieldValues(systemFieldValues),
