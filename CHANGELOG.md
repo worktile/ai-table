@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.3](https://github.com/worktile/ai-table/compare/0.7.2...0.7.3) (2026-12-10)
+
+
+### Bug Fixes
+
+* #WIK-19637 进度评分 hover 时去掉白色背景 ([#900](https://github.com/worktile/ai-table/issues/900)) ([16d418c](https://github.com/worktile/ai-table/commit/16d418c527eec876964ccab6661012b4865d391d)), closes [#WIK-19637](https://github.com/worktile/ai-table/issues/WIK-19637) [#WIK-19637](https://github.com/worktile/ai-table/issues/WIK-19637)
+* 保存多维表格时去掉字段图标的 path ([#898](https://github.com/worktile/ai-table/issues/898)) ([68a4ac9](https://github.com/worktile/ai-table/commit/68a4ac9161eb660efca06ea54b9f453831763198))
+
+
+### Features
+
+* #WIK-18636 单行文本支持 Shift+Enter 换行 ([#896](https://github.com/worktile/ai-table/issues/896)) ([51d4b4c](https://github.com/worktile/ai-table/commit/51d4b4c9dee541aed3f7013762712d19ef47f8b0)), closes [#WIK-18636](https://github.com/worktile/ai-table/issues/WIK-18636) [#WIK-18636](https://github.com/worktile/ai-table/issues/WIK-18636)
+* #WIK-20221 support field descriptions ([#897](https://github.com/worktile/ai-table/issues/897)) ([183fc3a](https://github.com/worktile/ai-table/commit/183fc3acfa254b0469ea0a844bef3c6ce6367834)), closes [#WIK-20221](https://github.com/worktile/ai-table/issues/WIK-20221)
+
+
+
 ## [0.7.2](https://github.com/worktile/ai-table/compare/0.7.1...0.7.2) (2026-09-09)
 
 
