@@ -45,7 +45,11 @@
     <div class="record-detail-body">
         <div class="px-8 cell-list-viewport">
             @for (field of fields(); track field._id) {
-                <div class="pt-4 cell-item" [class.active]="activeFieldId === field._id">
+                <div
+                    class="pt-4 cell-item"
+                    [class.active]="activeFieldId === field._id"
+                    [class.description-open]="fieldDescriptionActive()[field._id]"
+                >
                     <div #fieldMenuOrigin class="d-flex align-items-center justify-content-between mb-2 cell-header">
                         <div class="d-flex align-items-center cell-label">
                             <span class="d-flex align-items-center mr-2 text-muted font-size-md">
@@ -55,9 +59,19 @@
                                     </svg>
                                 }
                             </span>
-                            <span class="d-flex align-items-center font-size-base">
+                            <span class="field-name font-size-base" thyFlexibleText [thyTooltipContent]="field.name">
                                 {{ field.name }}
                             </span>
+                            @if (field.description?.trim(); as description) {
+                                <thy-icon
+                                    class="field-description mx-2 text-muted"
+                                    [class.active]="fieldDescriptionActive()[field._id]"
+                                    thyIconName="info-circle"
+                                    [thyTooltip]="description"
+                                    thyTooltipClass="ai-table-field-description-tooltip"
+                                    (click)="openFieldDescription($event, field, fieldMenuOrigin)"
+                                ></thy-icon>
+                            }
                         </div>
                         @if (!readonly()) {
                             <a
