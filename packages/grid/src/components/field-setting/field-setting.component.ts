@@ -140,7 +140,7 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
             const name = this.isManualInputName() || this.isUpdate() ? item.name : createDefaultFieldName(this.aiTable(), field);
             let settings = field.settings || {};
 
-            if (this.isUpdate() && field.type === AITableFieldType.select) {
+            if (this.isUpdate() && (field.type === AITableFieldType.select || field.type === AITableFieldType.cascadeSelect)) {
                 const { options, optionStyle } = getOptionsByFieldAndRecords(this.aiTable(), this.originField!, this.aiReferences()!);
 
                 const maxCount = this.aiTable().context?.maxSelectOptions();
