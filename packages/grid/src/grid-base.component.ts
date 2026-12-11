@@ -42,7 +42,7 @@ import { AITableFieldSetting } from './components';
 import { KoEventObjectOutput } from './angular-konva';
 import { AITableGridI18nKey } from './utils/i18n';
 import { AIPlugin, AITable, createAITable, createDefaultField } from './core';
-import { toggleSelectRecord, toggleSelectAllRecords } from './utils';
+import { toggleSelectRecord, toggleSelectAllRecords, findEditableFieldDescriptionMenu } from './utils';
 
 @Component({
     selector: 'ai-table-grid-base',
@@ -228,21 +228,7 @@ export class AITableGridBase implements OnInit {
     }
 
     canEditFieldDescription(field: AITableField): boolean {
-        if (this.aiReadonly()) {
-            return false;
-        }
-        const editDescriptionMenu = this.fieldMenus().find((menu) => menu.type === 'editFieldDescription');
-        if (!editDescriptionMenu?.exec) {
-            return false;
-        }
-        const fieldSignal = signal(field);
-        if (editDescriptionMenu.hidden?.(this.aiTable, fieldSignal)) {
-            return false;
-        }
-        if (editDescriptionMenu.disabled?.(this.aiTable, fieldSignal)) {
-            return false;
-        }
-        return true;
+        return !!findEditableFieldDescriptionMenu(this.fieldMenus(), this.aiTable, field, this.aiReadonly());
     }
 
     openEditFieldDescription(

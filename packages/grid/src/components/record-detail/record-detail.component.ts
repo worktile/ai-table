@@ -37,6 +37,8 @@ import {
     getRecordNavigationInfo,
     getNextRecordByActiveCell,
     getPreviousRecordByActiveCell,
+    findEditableFieldDescriptionMenu,
+    getEventTargetRect,
     selectCells,
     setActiveCell,
     transformToCellText,
@@ -49,6 +51,7 @@ import { IconPathMap } from '../../constants';
 import { AITableGridI18nKey } from '../../utils/i18n';
 import { ThyFlexibleText } from 'ngx-tethys/flexible-text';
 import { ThyDropdownDirective, ThyDropdownMenuComponent } from 'ngx-tethys/dropdown';
+import { ThyTooltipDirective } from 'ngx-tethys/tooltip';
 
 @Component({
     selector: 'ai-record-detail',
@@ -61,7 +64,8 @@ import { ThyDropdownDirective, ThyDropdownMenuComponent } from 'ngx-tethys/dropd
         ThyDropdownMenuItemDirective,
         ThyDropdownMenuComponent,
         DynamicCellEditorComponent,
-        ThyFlexibleText
+        ThyFlexibleText,
+        ThyTooltipDirective
     ],
     templateUrl: './record-detail.component.html',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -154,9 +158,15 @@ export class RecordDetailComponent {
 
     fieldMenuActive = signal<Record<string, boolean>>({});
 
+    fieldDescriptionActive = signal<Record<string, boolean>>({});
+
     private fieldMenuPopoverRef: ThyPopoverRef<any> | null = null;
 
+    private fieldDescriptionPopoverRef: ThyPopoverRef<any> | null = null;
+
     private currentPopoverFieldId: string | null = null;
+
+    private currentDescriptionFieldId: string | null = null;
 
     private slideRef = inject(ThySlideRef);
 
@@ -180,13 +190,14 @@ export class RecordDetailComponent {
 
         effect(() => {
             const fields = this.fields();
-            if (this.currentPopoverFieldId && this.fieldMenuPopoverRef) {
-                const fieldExists = fields.some((field) => field._id === this.currentPopoverFieldId);
-                if (!fieldExists) {
-                    this.fieldMenuPopoverRef.close();
-                    this.fieldMenuPopoverRef = null;
-                    this.currentPopoverFieldId = null;
-                }
+            if (this.closePopoverIfFieldRemoved(fields, this.currentPopoverFieldId, this.fieldMenuPopoverRef)) {
+                this.fieldMenuPopoverRef = null;
+                this.currentPopoverFieldId = null;
+            }
+            if (this.closePopoverIfFieldRemoved(fields, this.currentDescriptionFieldId, this.fieldDescriptionPopoverRef)) {
+                this.fieldDescriptionPopoverRef = null;
+                this.currentDescriptionFieldId = null;
+                this.fieldDescriptionActive.set({});
             }
         });
     }
@@ -220,6 +231,40 @@ export class RecordDetailComponent {
 
     cellClick(fieldId: string): void {
         this.activateCell(fieldId);
+    }
+
+    openFieldDescription(e: Event, field: AITableField, origin: HTMLElement) {
+        e.preventDefault();
+        e.stopPropagation();
+        const editDescriptionMenu = findEditableFieldDescriptionMenu(this.fieldMenus(), this.aiTable(), field, !!this.readonly());
+        if (!editDescriptionMenu?.exec) {
+            return;
+        }
+        const fieldId = field._id;
+        const previous = this.fieldDescriptionPopoverRef;
+        this.fieldDescriptionActive.set({ [fieldId]: true });
+        const rect = getEventTargetRect(e);
+        const popoverRef = editDescriptionMenu.exec(this.aiTable(), signal(field), origin, {
+            x: rect.left,
+            y: rect.bottom
+        }) as ThyPopoverRef<any> | undefined;
+        if (!popoverRef?.beforeClosed) {
+            this.fieldDescriptionActive.set({});
+            return;
+        }
+        this.currentDescriptionFieldId = fieldId;
+        this.fieldDescriptionPopoverRef = popoverRef;
+        popoverRef.beforeClosed().subscribe(() => {
+            if (this.fieldDescriptionPopoverRef !== popoverRef) {
+                return;
+            }
+            this.fieldDescriptionActive.set({});
+            this.fieldDescriptionPopoverRef = null;
+            this.currentDescriptionFieldId = null;
+        });
+        if (previous && previous !== popoverRef) {
+            previous.close();
+        }
     }
 
     fieldMenuMoreClick(e: Event, fieldId: string, fieldMenuOrigin: HTMLDivElement) {
@@ -301,6 +346,14 @@ export class RecordDetailComponent {
     private activateCell(fieldId: string): void {
         clearSelection(this.aiTable());
         setActiveCell(this.aiTable(), [this.recordId(), fieldId]);
+    }
+
+    private closePopoverIfFieldRemoved(fields: AITableField[], fieldId: string | null, popoverRef: ThyPopoverRef<any> | null): boolean {
+        if (!fieldId || !popoverRef || fields.some((field) => field._id === fieldId)) {
+            return false;
+        }
+        popoverRef.close();
+        return true;
     }
 
     private isUndefinedTitle(value: any, field: AITableField): boolean {
