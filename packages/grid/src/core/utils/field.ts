@@ -9,7 +9,10 @@ export const isSystemField = (field: AITableField) => {
     );
 };
 
-export function createDefaultFieldName(aiTable: AITable, field: AITableFieldOption) {
+export function createDefaultFieldName(aiTable: AITable, field?: AITableFieldOption) {
+    if (!field) {
+        return getFieldOptions(aiTable)[0].name;
+    }
     const fieldOption = getFieldOptionByField(aiTable, field);
     if (fieldOption) {
         return generateNewFieldName(aiTable, field, fieldOption.name);

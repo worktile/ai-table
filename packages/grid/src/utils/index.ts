@@ -11,6 +11,7 @@ export * from './style';
 export * from './text-measure';
 export * from './visible-range';
 export * from './field';
+export * from './field-head-layout';
 export * from './match-keywords';
 export * from './cover-cell';
 export * from './clear-cells';

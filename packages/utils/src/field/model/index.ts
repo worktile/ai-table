@@ -1,4 +1,5 @@
 export * from './attachment';
+export * from './cascade-select';
 export * from './date';
 export * from './field';
 export * from './link';

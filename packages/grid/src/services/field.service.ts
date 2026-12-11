@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { ThyPopover } from 'ngx-tethys/popover';
-import { AITableFieldSetting } from '../components';
+import { AITableFieldDescriptionSetting, AITableFieldSetting } from '../components';
 import { AITableFieldMenu } from '../components/field-menu/field-menu.component';
 import { AITable } from '../core';
-import { AIFieldConfig, AITableEditFieldOptions, AITableFieldMenuOptions } from '../types';
+import { AIFieldConfig, AITableEditFieldDescriptionOptions, AITableEditFieldOptions, AITableFieldMenuOptions } from '../types';
 
 export const AI_TABLE_GRID_FIELD_SERVICE_MAP = new WeakMap<AITable, AITableGridFieldService>();
 
@@ -37,8 +37,25 @@ export class AITableGridFieldService {
         });
     }
 
+    editFieldDescription(aiTable: AITable, options: AITableEditFieldDescriptionOptions) {
+        const { field, origin, position } = options;
+        return this.thyPopover.open(AITableFieldDescriptionSetting, {
+            origin,
+            originPosition: position,
+            placement: 'bottomLeft',
+            manualClosure: true,
+            originActiveClass: undefined,
+            height: 'auto',
+            panelClass: 'ai-table-field-description-panel',
+            initialState: {
+                aiTable,
+                aiEditField: field
+            }
+        });
+    }
+
     openFieldMenu(aiTable: AITable, options: AITableFieldMenuOptions) {
-        const { origin, editOrigin, position, fieldId, fieldMenus } = options;
+        const { origin, editOrigin, position, fieldId, fieldMenus, execMenuCallback } = options;
         const ref = this.thyPopover.open(AITableFieldMenu, {
             origin,
             originPosition: position,
@@ -50,7 +67,8 @@ export class AITableGridFieldService {
                 position: options.editFieldPosition,
                 aiTable,
                 fieldId,
-                fieldMenus
+                fieldMenus,
+                execMenuCallback
             }
         });
         return ref;

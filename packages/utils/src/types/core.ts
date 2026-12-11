@@ -6,6 +6,7 @@ export enum AITableFieldType {
     text = 'text',
     richText = 'rich_text',
     select = 'select', // 包含单选和多选
+    cascadeSelect = 'cascade_select', // 级联单选和多选，用 settings.is_multiple 区分
     number = 'number',
     date = 'date',
     member = 'member', // 包含单个和多个
@@ -73,11 +74,19 @@ export interface AITableField {
     width?: number;
     hidden?: boolean;
     frozen?: boolean;
+    /** 列描述，设置后表头显示 info 图标，hover 可查看 */
+    description?: string;
     stat_type?: AITableFieldStatType;
     settings?: AITableFieldSettings;
 }
 
-export type AITableFieldSettings = TextSettings | RichTextSettings | SelectSettings | MemberSettings | AttachmentSettings;
+export type AITableFieldSettings =
+    | TextSettings
+    | RichTextSettings
+    | SelectSettings
+    | CascadeSelectSettings
+    | MemberSettings
+    | AttachmentSettings;
 
 export interface TextSettings {}
 
@@ -86,6 +95,17 @@ export interface RichTextSettings {}
 export interface SelectSettings extends IsMultiple {
     option_style?: AITableSelectOptionStyle;
     options: AITableSelectOption[];
+}
+
+export interface CascadeSelectOption extends AITableSelectOption {
+    parent_id?: string | null;
+}
+
+export interface CascadeSelectSettings extends IsMultiple {
+    option_style?: AITableSelectOptionStyle;
+    options: CascadeSelectOption[];
+    allow_select_parent?: boolean;
+    show_parent?: boolean;
 }
 
 export interface AttachmentSettings {}

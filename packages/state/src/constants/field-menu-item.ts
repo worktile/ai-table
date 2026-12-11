@@ -2,6 +2,7 @@ import {
     AI_TABLE_GRID_FIELD_SERVICE_MAP,
     AITable,
     AITableActions,
+    AITableFieldDescriptionSetting,
     AITableFieldSetting,
     AITableQueries,
     FieldModelMap,
@@ -114,6 +115,37 @@ export const updateFieldAndValues = (
     }
 };
 
+export const EditFieldDescriptionItem = (aiTable: AITable) => ({
+    type: 'editFieldDescription',
+    name: getStateI18nTextByKey(aiTable, AITableStateI18nKey.editFieldDescription),
+    icon: 'info-circle',
+    exec: (
+        aiTable: AIViewTable,
+        field: Signal<AITableField>,
+        origin?: HTMLElement | ElementRef<any>,
+        position?: { x: number; y: number }
+    ) => {
+        const fieldService = AI_TABLE_GRID_FIELD_SERVICE_MAP.get(aiTable);
+        const copyField: AITableField = _.cloneDeep(field());
+        if (origin && position) {
+            const popoverRef = fieldService?.editFieldDescription(aiTable, {
+                field: copyField,
+                origin: origin!,
+                position
+            });
+            if (popoverRef) {
+                (popoverRef.componentInstance as AITableFieldDescriptionSetting).setFieldDescription.subscribe(
+                    (description: string | null) => {
+                        Actions.setField(aiTable, { description: description ?? undefined }, [copyField._id]);
+                    }
+                );
+            }
+            return popoverRef;
+        }
+        return undefined;
+    }
+});
+
 export const CopyFieldPropertyItem = (aiTable: AITable, actions: AITableActions) => {
     const name = getStateI18nTextByKey(aiTable, AITableStateI18nKey.copyField);
     return {
@@ -134,7 +166,7 @@ export const CopyFieldPropertyItem = (aiTable: AITable, actions: AITableActions)
                 originId: field()._id,
                 isDuplicate: true,
                 defaultValue: {
-                    ...field(),
+                    ..._.omit(field(), 'path'),
                     _id: idCreator(),
                     name: newFieldName
                 }

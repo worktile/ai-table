@@ -25,9 +25,9 @@ describe('Position utils', () => {
             expect(maxInsertions).toEqual(expectedCount);
         }
         
-        it('测试 DEFAULT_INITIAL_GAP = 65536, DEFAULT_PRECISION_THRESHOLD = 0.01 的连续插入次数', () => {
-            // 使用默认精度阈值（在position.ts中定义）
-            testMaxInsertions(undefined, 22);
+        it('测试 DEFAULT_INITIAL_GAP = 65536, DEFAULT_PRECISION_THRESHOLD = 1 的连续插入次数（默认值）', () => {
+            // 使用默认精度阈值（在 position-precision.ts 中定义）
+            testMaxInsertions(undefined, 16);
         });
 
         it('测试 DEFAULT_INITIAL_GAP = 65536, DEFAULT_PRECISION_THRESHOLD = 1 的连续插入次数', () => {
