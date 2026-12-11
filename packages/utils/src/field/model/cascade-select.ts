@@ -1,5 +1,5 @@
 import { Dictionary } from 'lodash';
-import { AITableField, CascadeSelectOption, CascadeSelectSettings, SelectFieldValue } from '../../types';
+import { AITableField, AITableFieldType, CascadeSelectOption, CascadeSelectSettings, FieldValue, SelectFieldValue } from '../../types';
 import { keyBy } from '../../helps';
 import { SelectFieldBase } from './select';
 
@@ -51,5 +51,74 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
             return null;
         }
         return texts.join(CASCADE_PATH_SEPARATOR);
+    }
+
+    toStoredValue(
+        plainText: string,
+        targetField: AITableField,
+        originData?: { field: AITableField; cellValue: FieldValue } | null
+    ): SelectFieldValue | null {
+        const isMultiple = !!(targetField.settings as CascadeSelectSettings | undefined)?.is_multiple;
+        if (originData?.field?.type === AITableFieldType.cascadeSelect) {
+            const ids = this.validIds(originData.cellValue, targetField);
+            return isMultiple ? ids : ids.slice(0, 1);
+        }
+        const ids = this.idsMatchingUniquePath(plainText, targetField);
+        if (!ids.length) {
+            return null;
+        }
+        return isMultiple ? ids : [ids[0]];
+    }
+
+    limitOptions(settings: CascadeSelectSettings, maxCount: number | null | undefined): CascadeSelectSettings {
+        if (maxCount == null || !settings.options || settings.options.length <= maxCount) {
+            return settings;
+        }
+        return {
+            ...settings,
+            options: settings.options.slice(0, maxCount)
+        };
+    }
+
+    private validIds(cellValue: FieldValue, field: AITableField): string[] {
+        if (!Array.isArray(cellValue)) {
+            return [];
+        }
+        const optionsMap = keyBy(this.options(field), '_id');
+        return cellValue.filter((optionId) => !!optionsMap[optionId]);
+    }
+
+    private idsMatchingUniquePath(plainText: string, field: AITableField): string[] {
+        const texts = plainText
+            .split(',')
+            .map((text) => text.trim())
+            .filter((text) => !!text);
+        if (!texts.length) {
+            return [];
+        }
+        const options = this.options(field);
+        const optionsMap = keyBy(options, '_id');
+        const idsByPath = new Map<string, string[]>();
+        options.forEach((option) => {
+            const path = this.optionPath(optionsMap, option._id);
+            if (!path) {
+                return;
+            }
+            const ids = idsByPath.get(path) ?? [];
+            ids.push(option._id);
+            idsByPath.set(path, ids);
+        });
+        const matched: string[] = [];
+        texts.forEach((text) => {
+            const ids = idsByPath.get(text);
+            if (ids?.length === 1) {
+                matched.push(ids[0]);
+            }
+        });
+        return matched;
+    }
+
+    private options(field: AITableField): CascadeSelectOption[] {
+        return (field.settings as CascadeSelectSettings | undefined)?.options || [];
     }
 }

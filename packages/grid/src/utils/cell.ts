@@ -1,5 +1,14 @@
-import { AIRecordFieldIdPath, AITableField, AITableFieldOption, AITableSizeMap, FieldValue, FieldOptions } from '@ai-table/utils';
-import { AITable, getFieldOptionByField } from '../core';
+import {
+    AIRecordFieldIdPath,
+    AITableField,
+    AITableFieldOption,
+    AITableFieldType,
+    AITableSizeMap,
+    FieldValue,
+    FieldOptions,
+    IsMultiple
+} from '@ai-table/utils';
+import { AI_TABLE_FIELD_MIDDLE_WIDTH, AI_TABLE_FIELD_MIN_WIDTH, AITable, getFieldOptionByField } from '../core';
 import { AITableCellInfo, AITableRowType, AITableSelection } from '../types';
 import { AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE, AI_TABLE_ROW_GROUP_OFFSET } from '../constants';
 import { helpers, isUndefinedOrNull } from 'ngx-tethys/util';
@@ -9,7 +18,11 @@ export function getColumnIndicesSizeMap(aiTable: AITable, fields: AITableField[]
     const fieldsMap = helpers.keyBy(aiTable.gridData().fields, '_id');
     const columnIndicesSizeMap: AITableSizeMap = {};
     fields?.forEach((field, index) => {
-        columnIndicesSizeMap[index] = fieldsMap[field._id]?.width ?? (getFieldOptionByField(aiTable, field) as AITableFieldOption).width;
+        const optionWidth = getFieldOptionByField(aiTable, field)?.width;
+        const multiple = !!(field.settings as IsMultiple | undefined)?.is_multiple;
+        const fallbackWidth =
+            field.type === AITableFieldType.cascadeSelect && multiple ? AI_TABLE_FIELD_MIDDLE_WIDTH : AI_TABLE_FIELD_MIN_WIDTH;
+        columnIndicesSizeMap[index] = fieldsMap[field._id]?.width ?? optionWidth ?? fallbackWidth;
     });
     return columnIndicesSizeMap;
 }

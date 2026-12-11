@@ -1,5 +1,5 @@
 import { AITableContent } from '../../types';
-import { AITable, createDefaultField, createDefaultFieldName, getFieldOptions, getFieldValue } from '../../core';
+import { AITable, createDefaultField, createDefaultFieldName, generateNewName, getFieldOptions, getFieldValue } from '../../core';
 import { readFromClipboard, aiTableFragmentAttribute, extractText } from '../clipboard';
 import { processPastedValueForSelect } from '../field/model/select';
 import { FieldModelMap } from '../field';
@@ -179,9 +179,17 @@ function appendField(aiTable: AITable, originField: AITableField | null, actions
 
     if (originField) {
         const fieldOptions = getFieldOptions(aiTable);
+        const fieldOption = fieldOptions.find((item) => item.type === originField.type);
+        const name = fieldOption
+            ? createDefaultFieldName(aiTable, fieldOption)
+            : generateNewName(
+                  aiTable.fields().map((item) => item.name),
+                  aiTable.fields().filter((item) => item.type === originField.type).length,
+                  originField.name
+              );
         defaultFieldValue = {
             ...originField,
-            name: createDefaultFieldName(aiTable, fieldOptions.find((item) => item.type === originField.type)!),
+            name,
             _id: idCreator()
         };
     } else {
