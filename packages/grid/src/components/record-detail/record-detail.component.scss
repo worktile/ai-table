@@ -58,17 +58,19 @@
             textarea {
                 white-space: pre-wrap;
                 overflow-y: hidden;
-                line-height: 22px;
+                min-height: calc(45px - 4px);
             }
         }
 
         .field-action {
             margin-right: -15px;
             display: none;
+
             &.active {
                 display: block;
             }
         }
+
         &:hover {
             .field-action {
                 display: block;
@@ -96,6 +98,7 @@
         .thy-icon {
             color: variables.$danger !important;
         }
+
         color: variables.$danger !important;
     }
 }

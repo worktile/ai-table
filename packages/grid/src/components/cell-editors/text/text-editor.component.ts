@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
@@ -26,10 +26,12 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
         class: 'text-cell-editor'
     }
 })
-export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit {
+export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit, OnDestroy {
     isSelectAll = input(false);
 
     private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
+
+    private committedValue = '';
 
     constructor() {
         super();
@@ -37,6 +39,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     override ngOnInit(): void {
         super.ngOnInit();
+        this.committedValue = this.normalizeValue(this.modelValue);
         this.applyContainerClass('has-text-cell');
     }
 
@@ -46,6 +49,10 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
             this.updateStyle();
             this.handleSelectAll();
         });
+    }
+
+    ngOnDestroy(): void {
+        this.flushPendingValue();
     }
 
     updateStyle() {
@@ -63,15 +70,18 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         }
         const scrollParent = textarea.closest('.record-detail-body') as HTMLElement | null;
         const scrollTop = scrollParent?.scrollTop ?? 0;
+        const prevHeight = textarea.offsetHeight;
+        const minHeight = 41;
 
         this.render2.setStyle(textarea, 'max-height', 'none');
         this.render2.setStyle(textarea, 'overflow-y', 'hidden');
         this.render2.setStyle(textarea, 'height', '0px');
         const borderHeight = textarea.offsetHeight - textarea.clientHeight;
-        this.render2.setStyle(textarea, 'height', `${textarea.scrollHeight + borderHeight}px`);
+        const nextHeight = Math.max(minHeight, textarea.scrollHeight + borderHeight);
+        this.render2.setStyle(textarea, 'height', `${nextHeight}px`);
 
         if (scrollParent) {
-            scrollParent.scrollTop = scrollTop;
+            scrollParent.scrollTop = scrollTop + Math.max(0, nextHeight - prevHeight);
         }
     }
 
@@ -96,6 +106,18 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     updateValue() {
         super.update();
+        this.committedValue = this.normalizeValue(this.modelValue);
         this.closePopover();
+    }
+
+    private flushPendingValue(): void {
+        if (this.normalizeValue(this.modelValue) === this.committedValue) {
+            return;
+        }
+        this.updateValue();
+    }
+
+    private normalizeValue(value: string | null | undefined): string {
+        return value ?? '';
     }
 }
