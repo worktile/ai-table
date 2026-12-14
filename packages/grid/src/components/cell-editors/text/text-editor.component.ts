@@ -37,6 +37,8 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     private lastObservedWidth = 0;
 
+    private isDestroyed = false;
+
     constructor() {
         super();
     }
@@ -50,6 +52,9 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     ngAfterViewInit() {
         // 解决闪烁线问题
         queueMicrotask(() => {
+            if (this.isDestroyed) {
+                return;
+            }
             this.updateStyle();
             this.handleSelectAll();
             this.setupResizeObserver();
@@ -57,6 +62,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     }
 
     ngOnDestroy(): void {
+        this.isDestroyed = true;
         this.teardownResizeObserver();
         this.flushPendingValue();
     }
@@ -105,6 +111,13 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         const prevHeight = textarea.offsetHeight;
         const minHeight = 41;
 
+        let offsetTopInScrollParent = 0;
+        if (scrollParent) {
+            const parentRect = scrollParent.getBoundingClientRect();
+            const textareaRect = textarea.getBoundingClientRect();
+            offsetTopInScrollParent = textareaRect.top - parentRect.top + scrollTop;
+        }
+
         this.render2.setStyle(textarea, 'max-height', 'none');
         this.render2.setStyle(textarea, 'overflow-y', 'hidden');
         this.render2.setStyle(textarea, 'height', '0px');
@@ -113,7 +126,12 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.render2.setStyle(textarea, 'height', `${nextHeight}px`);
 
         if (scrollParent) {
-            scrollParent.scrollTop = scrollTop + Math.max(0, nextHeight - prevHeight);
+            const delta = nextHeight - prevHeight;
+            if (delta !== 0 && offsetTopInScrollParent < scrollTop) {
+                scrollParent.scrollTop = scrollTop + delta;
+            } else {
+                scrollParent.scrollTop = scrollTop;
+            }
         }
     }
 
