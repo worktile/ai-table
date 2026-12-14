@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, inject, input, Renderer2 } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
@@ -29,6 +29,8 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
 export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit {
     isSelectAll = input(false);
 
+    private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
+
     constructor() {
         super();
     }
@@ -47,7 +49,30 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     }
 
     updateStyle() {
+        if (this.inRecordDetail()) {
+            this.fitContentHeight();
+            return;
+        }
         this.adjustElementHeight('textarea', true);
+    }
+
+    private fitContentHeight() {
+        const textarea = this.textareaRef()?.nativeElement;
+        if (!textarea) {
+            return;
+        }
+        const scrollParent = textarea.closest('.record-detail-body') as HTMLElement | null;
+        const scrollTop = scrollParent?.scrollTop ?? 0;
+
+        this.render2.setStyle(textarea, 'max-height', 'none');
+        this.render2.setStyle(textarea, 'overflow-y', 'hidden');
+        this.render2.setStyle(textarea, 'height', '0px');
+        const borderHeight = textarea.offsetHeight - textarea.clientHeight;
+        this.render2.setStyle(textarea, 'height', `${textarea.scrollHeight + borderHeight}px`);
+
+        if (scrollParent) {
+            scrollParent.scrollTop = scrollTop;
+        }
     }
 
     handleSelectAll() {
@@ -62,7 +87,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     }
 
     onEnter(event: KeyboardEvent) {
-        if (event.shiftKey) {
+        if (this.inRecordDetail() || event.shiftKey) {
             return;
         }
         event.preventDefault();
