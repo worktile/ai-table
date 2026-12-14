@@ -126,11 +126,17 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.render2.setStyle(textarea, 'height', `${nextHeight}px`);
 
         if (scrollParent) {
-            const delta = nextHeight - prevHeight;
-            if (delta !== 0 && offsetTopInScrollParent < scrollTop) {
-                scrollParent.scrollTop = scrollTop + delta;
-            } else {
-                scrollParent.scrollTop = scrollTop;
+            const heightDelta = nextHeight - prevHeight;
+            if (heightDelta !== 0 && offsetTopInScrollParent < scrollTop) {
+                scrollParent.scrollTop = scrollTop + heightDelta;
+                return;
+            }
+            scrollParent.scrollTop = scrollTop;
+            if (heightDelta > 0 && document.activeElement === textarea) {
+                const overflowBottom = textarea.getBoundingClientRect().bottom - scrollParent.getBoundingClientRect().bottom;
+                if (overflowBottom > 0) {
+                    scrollParent.scrollTop = scrollTop + Math.min(heightDelta, overflowBottom);
+                }
             }
         }
     }
