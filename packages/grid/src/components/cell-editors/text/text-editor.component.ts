@@ -33,6 +33,10 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     private committedValue = '';
 
+    private resizeObserver: ResizeObserver | null = null;
+
+    private lastObservedWidth = 0;
+
     constructor() {
         super();
     }
@@ -48,10 +52,12 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         queueMicrotask(() => {
             this.updateStyle();
             this.handleSelectAll();
+            this.setupResizeObserver();
         });
     }
 
     ngOnDestroy(): void {
+        this.teardownResizeObserver();
         this.flushPendingValue();
     }
 
@@ -61,6 +67,32 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
             return;
         }
         this.adjustElementHeight('textarea', true);
+    }
+
+    private setupResizeObserver() {
+        if (!this.inRecordDetail()) {
+            return;
+        }
+        const textarea = this.textareaRef()?.nativeElement;
+        if (!textarea) {
+            return;
+        }
+        this.teardownResizeObserver();
+        this.lastObservedWidth = textarea.offsetWidth;
+        this.resizeObserver = new ResizeObserver(() => {
+            const width = textarea.offsetWidth;
+            if (width === this.lastObservedWidth) {
+                return;
+            }
+            this.lastObservedWidth = width;
+            this.fitContentHeight();
+        });
+        this.resizeObserver.observe(textarea);
+    }
+
+    private teardownResizeObserver() {
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
     }
 
     private fitContentHeight() {
