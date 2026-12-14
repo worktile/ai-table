@@ -236,10 +236,7 @@ export class AITableGridBase implements OnInit {
         origin: HTMLElement | ElementRef<any>,
         position: { x: number; y: number }
     ) {
-        if (!this.canEditFieldDescription(field)) {
-            return;
-        }
-        const editDescriptionMenu = this.fieldMenus().find((menu) => menu.type === 'editFieldDescription');
+        const editDescriptionMenu = findEditableFieldDescriptionMenu(this.fieldMenus(), this.aiTable, field, this.aiReadonly());
         return editDescriptionMenu?.exec?.(this.aiTable, signal(field), origin, position);
     }
 

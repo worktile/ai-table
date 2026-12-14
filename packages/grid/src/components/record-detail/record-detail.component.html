@@ -65,6 +65,7 @@
                             @if (field.description?.trim(); as description) {
                                 <thy-icon
                                     class="field-description mx-2 text-muted"
+                                    [class.editable]="canEditFieldDescription(field)"
                                     [class.active]="fieldDescriptionActive()[field._id]"
                                     thyIconName="info-circle"
                                     [thyTooltip]="description"

@@ -85,11 +85,15 @@
 
             .field-description {
                 flex-shrink: 0;
-                cursor: pointer;
+                cursor: default;
 
-                &:hover,
-                &.active {
-                    color: variables.$primary !important;
+                &.editable {
+                    cursor: pointer;
+
+                    &:hover,
+                    &.active {
+                        color: variables.$primary !important;
+                    }
                 }
             }
         }

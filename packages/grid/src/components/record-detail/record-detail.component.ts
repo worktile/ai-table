@@ -233,6 +233,10 @@ export class RecordDetailComponent {
         this.activateCell(fieldId);
     }
 
+    canEditFieldDescription(field: AITableField): boolean {
+        return !!findEditableFieldDescriptionMenu(this.fieldMenus(), this.aiTable(), field, !!this.readonly());
+    }
+
     openFieldDescription(e: Event, field: AITableField, origin: HTMLElement) {
         e.preventDefault();
         e.stopPropagation();
