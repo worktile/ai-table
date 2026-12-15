@@ -14,9 +14,55 @@ import {
     AITableFieldStatType
 } from '@ai-table/utils';
 import { AIViewTable } from '../types/ai-table';
+import { AITableStateI18nKey, getStateI18nTextByKey } from '../utils/i18n';
 
-export function addField(aiTable: AIViewTable, field: AITableField, originId?: string, isDuplicate?: boolean) {
-    field = limitCascadeOptions(aiTable, field);
+export interface FieldSaveResult {
+    success: boolean;
+    error?: string;
+    count?: number;
+    maxCount?: number;
+}
+
+export function validateCascadeSelectField(
+    aiTable: AIViewTable,
+    field: Partial<AITableField>,
+    type: AITableField['type'] | undefined = field.type
+): FieldSaveResult {
+    if (type !== AITableFieldType.cascadeSelect || !field.settings) {
+        return { success: true };
+    }
+    const maxCount = aiTable.context?.maxSelectOptions();
+    const model = FieldModelBaseMap[AITableFieldType.cascadeSelect];
+    if (!(model instanceof CascadeSelectFieldBase)) {
+        return { success: true };
+    }
+    const validation = model.validateOptions(field.settings as CascadeSelectSettings, maxCount);
+    if (validation.valid) {
+        return { success: true };
+    }
+    const template = getStateI18nTextByKey(aiTable, AITableStateI18nKey.cascadeSelectOptionsLimit);
+    const error = template
+        .replace(/\{\{?\s*max\s*\}?\}/g, String(validation.maxCount ?? ''))
+        .replace(/\{\{?\s*count\s*\}?\}/g, String(validation.count));
+    console.error(error);
+    return {
+        success: false,
+        error,
+        count: validation.count,
+        maxCount: validation.maxCount
+    };
+}
+
+export function addField(
+    aiTable: AIViewTable,
+    field: AITableField,
+    originId?: string,
+    isDuplicate?: boolean
+): FieldSaveResult {
+    const validation = validateCascadeSelectField(aiTable, field, field.type);
+    if (!validation.success) {
+        return validation;
+    }
     const operation: AddFieldAction = {
         type: ActionName.AddField,
         field,
@@ -31,16 +77,17 @@ export function addField(aiTable: AIViewTable, field: AITableField, originId?: s
         throw new Error(`Field with id ${field._id} already exists.`);
     }
     aiTable.apply(operation);
+    return { success: true };
 }
 
 export function setFieldWidth(aiTable: AIViewTable, path: IdPath, width: number) {
     const field = AITableQueries.getField(aiTable, path) as AITableViewField;
-    setField(aiTable, { widths: { ...field.widths, [aiTable.activeViewId()]: width } }, [field._id]);
+    return setField(aiTable, { widths: { ...field.widths, [aiTable.activeViewId()]: width } }, [field._id]);
 }
 
 export function setFieldStatType(aiTable: AIViewTable, path: IdPath, statType: AITableFieldStatType) {
     const field = AITableQueries.getField(aiTable, path) as AITableViewField;
-    setField(aiTable, { stat_types: { ...field.stat_types, [aiTable.activeViewId()]: statType } }, [field._id]);
+    return setField(aiTable, { stat_types: { ...field.stat_types, [aiTable.activeViewId()]: statType } }, [field._id]);
 }
 
 export function removeField(aiTable: AIViewTable, path: IdPath) {
@@ -82,28 +129,21 @@ export function buildSetFieldAction<T extends AITableViewField = AITableViewFiel
     return null;
 }
 
-export function setField<T extends AITableViewField = AITableViewField>(aiTable: AIViewTable, value: Partial<T>, path: IdPath) {
+export function setField<T extends AITableViewField = AITableViewField>(
+    aiTable: AIViewTable,
+    value: Partial<T>,
+    path: IdPath
+): FieldSaveResult {
     const current = AITableQueries.getField(aiTable, path);
-    value = limitCascadeOptions(aiTable, value, value.type ?? current?.type);
+    const validation = validateCascadeSelectField(aiTable, value, value.type ?? current?.type);
+    if (!validation.success) {
+        return validation;
+    }
     const action = buildSetFieldAction(aiTable, value, path);
     if (action) {
         aiTable.apply(action);
     }
-}
-
-function limitCascadeOptions<T extends Partial<AITableField>>(aiTable: AIViewTable, field: T, type: T['type'] = field.type): T {
-    if (type !== AITableFieldType.cascadeSelect || !field.settings) {
-        return field;
-    }
-    const maxCount = aiTable.context?.maxSelectOptions();
-    const model = FieldModelBaseMap[AITableFieldType.cascadeSelect];
-    if (!(model instanceof CascadeSelectFieldBase)) {
-        return field;
-    }
-    return {
-        ...field,
-        settings: model.limitOptions(field.settings as CascadeSelectSettings, maxCount)
-    };
+    return { success: true };
 }
 
 export const FieldActions = {

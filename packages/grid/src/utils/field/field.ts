@@ -73,6 +73,7 @@ export function getFieldIconPath(field: AITableField) {
             data = ColumnRichTextFilledPath;
             break;
         case AITableFieldType.select:
+        case AITableFieldType.cascadeSelect:
             data = (field.settings as SelectSettings)?.is_multiple ? ColumnMultipleFillPath : ColumnSelectFilledPath;
             break;
         case AITableFieldType.date:

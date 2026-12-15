@@ -16,4 +16,4 @@ export const Actions = {
 
 export { buildSetRecordPositionsAction } from './position';
 
-export { buildSetFieldAction } from './field';
+export { buildSetFieldAction, validateCascadeSelectField, type FieldSaveResult } from './field';

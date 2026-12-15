@@ -1,6 +1,7 @@
 import { AddFieldOptions, AITableFieldOption, AITableViewField, AITableViewFields, idCreator } from '@ai-table/utils';
 import { AIViewTable } from '../../types';
 import { Actions } from '../../action';
+import { validateCascadeSelectField } from '../../action/field';
 import { getNewItemsPosition, ViewPositionOptions } from '../position-in-view';
 import { PositionsActions } from '../../action/position';
 import { generateNewFieldName, getI18nTextByKey, AITableGridI18nKey } from '@ai-table/grid';
@@ -23,6 +24,11 @@ export function addFields(aiTable: AIViewTable, options: AddFieldOptions) {
 
     if (fieldsMap[newField._id]) {
         newField._id = idCreator();
+    }
+
+    const validation = validateCascadeSelectField(aiTable, newField, newField.type);
+    if (!validation.success) {
+        return validation;
     }
 
     const viewPositionOptions: ViewPositionOptions = { count: options.count || 1 };
@@ -49,5 +55,5 @@ export function addFields(aiTable: AIViewTable, options: AddFieldOptions) {
         );
     }
     newField.positions = positions[0];
-    Actions.addField(aiTable, newField, originId, isDuplicate);
+    return Actions.addField(aiTable, newField, originId, isDuplicate);
 }

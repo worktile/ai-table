@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyButton } from 'ngx-tethys/button';
+import { ThyDialog, ThyDialogSizes } from 'ngx-tethys/dialog';
 import {
     ThyDropdownDirective,
     ThyDropdownMenuComponent,
@@ -33,9 +34,12 @@ import { of } from 'rxjs';
 import {
     AITableField,
     AITableFieldOption,
-    SetFieldOptions,
+    AITableFieldSettings,
     AITableFieldType,
+    CascadeSelectSettings,
+    IsMultiple,
     MemberSettings,
+    SetFieldOptions,
     AITableReferences,
     isUndefinedOrNull
 } from '@ai-table/utils';
@@ -44,6 +48,7 @@ import * as _ from 'lodash';
 import { AITableGridI18nKey, getI18nTextByKey } from '../../utils/i18n';
 import { AITable, createDefaultFieldName, getFieldOptionByField, getFieldOptions } from '../../core';
 import { getOptionsByFieldAndRecords } from '../../utils';
+import { AITableCascadeOptionModal } from '../cascade-option-modal/cascade-option-modal.component';
 import { AITableFieldSettingBase } from './field-setting-base.component';
 
 @Component({
@@ -118,6 +123,10 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
 
     isMultipleMember = false;
 
+    isCascadeSelect = computed(() => this.aiEditField().type === AITableFieldType.cascadeSelect);
+
+    private thyDialog = inject(ThyDialog);
+
     private isManualInputName = signal(false);
 
     override ngOnInit(): void {
@@ -138,22 +147,42 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
     selectFieldType(field: AITableFieldOption) {
         this.aiEditField.update((item) => {
             const name = this.isManualInputName() || this.isUpdate() ? item.name : createDefaultFieldName(this.aiTable(), field);
-            let settings = field.settings || {};
+            let settings: AITableFieldSettings = field.settings || {};
 
-            if (this.isUpdate() && (field.type === AITableFieldType.select || field.type === AITableFieldType.cascadeSelect)) {
-                const { options, optionStyle } = getOptionsByFieldAndRecords(this.aiTable(), this.originField!, this.aiReferences()!);
+            if (this.isUpdate()) {
+                const originField = this.originField!;
+                if (
+                    field.type === AITableFieldType.cascadeSelect &&
+                    originField.type === AITableFieldType.cascadeSelect
+                ) {
+                    const originSettings = (originField.settings || {}) as CascadeSelectSettings;
+                    const isMultiple = !!(field.settings as IsMultiple | undefined)?.is_multiple;
+                    settings = {
+                        ...originSettings,
+                        is_multiple: isMultiple,
+                        options: originSettings.options || []
+                    };
+                } else if (field.type === AITableFieldType.select || field.type === AITableFieldType.cascadeSelect) {
+                    const { options, optionStyle } = getOptionsByFieldAndRecords(
+                        this.aiTable(),
+                        originField,
+                        this.aiReferences()!
+                    );
 
-                const maxCount = this.aiTable().context?.maxSelectOptions();
-                let selectOptions = options;
-                if (!isUndefinedOrNull(maxCount) && options.length > maxCount!) {
-                    selectOptions = options.slice(0, maxCount!);
+                    let selectOptions = options;
+                    if (field.type === AITableFieldType.select) {
+                        const maxCount = this.aiTable().context?.maxSelectOptions();
+                        if (!isUndefinedOrNull(maxCount) && selectOptions.length > maxCount!) {
+                            selectOptions = selectOptions.slice(0, maxCount!);
+                        }
+                    }
+
+                    settings = {
+                        ...settings,
+                        options: selectOptions,
+                        option_style: optionStyle
+                    };
                 }
-
-                settings = {
-                    ...settings,
-                    options: selectOptions,
-                    option_style: optionStyle
-                };
             }
 
             return _.omit({ ...item, ...field, name, settings }, 'path');
@@ -182,6 +211,45 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         this.isManualInputName.set(true);
     }
 
+    submitField() {
+        if (this.isCascadeSelect()) {
+            this.openCascadeOptionModal();
+        } else {
+            this.editFieldProperty();
+        }
+    }
+
+    openCascadeOptionModal() {
+        const aiTable = this.aiTable();
+        const dialogRef = this.thyDialog.open<
+            AITableCascadeOptionModal,
+            { aiTable: AITable; aiEditField: AITableField },
+            CascadeSelectSettings
+        >(AITableCascadeOptionModal, {
+            header: {
+                title: getI18nTextByKey(aiTable, AITableGridI18nKey.optionEditTitle)
+            },
+            size: ThyDialogSizes.sm,
+            initialState: {
+                aiTable,
+                aiEditField: this.aiEditField()
+            }
+        });
+        dialogRef.afterClosed().subscribe((settings?: CascadeSelectSettings) => {
+            if (!settings) {
+                return;
+            }
+            this.aiEditField.update((field) => ({
+                ...field,
+                settings: {
+                    ...(field.settings || {}),
+                    ...settings
+                }
+            }));
+            this.editFieldProperty();
+        });
+    }
+
     i18nTexts = computed(() => {
         return {
             columnName: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.fieldColumnName),
@@ -190,6 +258,7 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
             allowMultipleMembers: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.allowMultipleMembers),
             cancel: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.cancel),
             confirm: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.confirm),
+            nextStep: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.nextStep),
             base: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.fieldGroupBase),
             advanced: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.fieldGroupAdvanced)
         };

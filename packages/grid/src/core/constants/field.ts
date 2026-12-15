@@ -42,6 +42,28 @@ export const getDefaultFieldOptions = () => {
             group: AITableFieldGroup.base
         },
         {
+            type: AITableFieldType.cascadeSelect,
+            name: AITableGridI18nKey.fieldTypeCascadeSelect,
+            icon: 'check-circle',
+            width: AI_TABLE_FIELD_MIN_WIDTH,
+            settings: {
+                is_multiple: false,
+                options: []
+            },
+            group: AITableFieldGroup.base
+        },
+        {
+            type: AITableFieldType.cascadeSelect,
+            name: AITableGridI18nKey.fieldTypeCascadeMultiSelect,
+            icon: 'list-check',
+            width: AI_TABLE_FIELD_MIDDLE_WIDTH,
+            settings: {
+                is_multiple: true,
+                options: []
+            },
+            group: AITableFieldGroup.base
+        },
+        {
             type: AITableFieldType.number,
             name: AITableGridI18nKey.fieldTypeNumber,
             icon: 'hashtag',

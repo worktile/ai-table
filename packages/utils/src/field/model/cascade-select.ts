@@ -5,6 +5,12 @@ import { SelectFieldBase } from './select';
 
 const CASCADE_PATH_SEPARATOR = '/';
 
+export interface CascadeSelectOptionsValidationResult {
+    valid: boolean;
+    count: number;
+    maxCount?: number;
+}
+
 export class CascadeSelectFieldBase extends SelectFieldBase {
     override cellFullText(transformValue: SelectFieldValue | null, field: AITableField): string[] {
         if (!Array.isArray(transformValue) || !transformValue.length) {
@@ -70,14 +76,25 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
         return isMultiple ? ids : [ids[0]];
     }
 
-    limitOptions(settings: CascadeSelectSettings, maxCount: number | null | undefined): CascadeSelectSettings {
-        if (maxCount == null || !settings.options || settings.options.length <= maxCount) {
-            return settings;
-        }
+    validateOptions(
+        settings: CascadeSelectSettings | undefined,
+        maxCount: number | null | undefined
+    ): CascadeSelectOptionsValidationResult {
+        const count = settings?.options?.length ?? 0;
+        const hasLimit = maxCount !== null && maxCount !== undefined;
         return {
-            ...settings,
-            options: settings.options.slice(0, maxCount)
+            valid: !hasLimit || count <= maxCount,
+            count,
+            maxCount: hasLimit ? maxCount : undefined
         };
+    }
+
+    /**
+     * @deprecated 不再静默截断选项，仅保留兼容入口；保存前请使用 validateOptions 校验。
+     */
+    limitOptions(settings: CascadeSelectSettings, maxCount: number | null | undefined): CascadeSelectSettings {
+        this.validateOptions(settings, maxCount);
+        return settings;
     }
 
     private validIds(cellValue: FieldValue, field: AITableField): string[] {

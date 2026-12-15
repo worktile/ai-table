@@ -46,7 +46,9 @@
     }
     <thy-form-group-footer thyAlign="right">
         <button thyButton="default" thyAppearance="link" (click)="cancel()" thySize="sm">{{ i18nTexts().cancel }}</button>
-        <button thyButton="primary" (thyFormSubmit)="editFieldProperty()" thySize="sm">{{ i18nTexts().confirm }}</button>
+        <button thyButton="primary" (thyFormSubmit)="submitField()" thySize="sm">
+            {{ isCascadeSelect() ? i18nTexts().nextStep : i18nTexts().confirm }}
+        </button>
     </thy-form-group-footer>
 </form>
 

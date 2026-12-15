@@ -77,7 +77,10 @@ export const updateFieldAndValues = (
     const isSameType = field.type === originField.type;
     const isSameMultiple = fieldSettings?.is_multiple === originFieldSettings?.is_multiple;
 
-    Actions.setField(aiTable, options.field, options.path);
+    const saveResult = Actions.setField(aiTable, options.field, options.path);
+    if (!saveResult.success) {
+        return saveResult;
+    }
 
     if (!isSameType || !isSameMultiple) {
         const originFieldModel = FieldModelMap[originField?.type!];
@@ -113,6 +116,7 @@ export const updateFieldAndValues = (
 
         actions.updateFieldValues(fieldValueOptions);
     }
+    return saveResult;
 };
 
 export const EditFieldDescriptionItem = (aiTable: AITable) => ({

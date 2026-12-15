@@ -31,9 +31,10 @@ export function getFieldOptionByField(aiTable: AITable, field: Partial<AITableFi
 }
 
 export function isSameFieldOption(fieldOption: Pick<AITableFieldOption, 'type' | 'settings'>, field: Partial<AITableField>): boolean {
+    const isMultipleOptionType = [AITableFieldType.select, AITableFieldType.cascadeSelect].includes(fieldOption.type as AITableFieldType);
     return (
         fieldOption.type === field.type &&
-        (fieldOption.type === AITableFieldType.select
+        (isMultipleOptionType
             ? !!(fieldOption.settings as IsMultiple)?.is_multiple === !!(field.settings as IsMultiple)?.is_multiple
             : true)
     );

@@ -21,7 +21,8 @@ export enum AITableStateI18nKey {
     freezeToThisColumn = 'freezeToThisColumn',
     restoreDefaultFrozenColumn = 'restoreDefaultFrozenColumn',
     addFieldBefore = 'addFieldBefore',
-    addFieldAfter = 'addFieldAfter'
+    addFieldAfter = 'addFieldAfter',
+    cascadeSelectOptionsLimit = 'cascadeSelectOptionsLimit'
 }
 
 export const AITableStateI18nText = {
@@ -45,7 +46,8 @@ export const AITableStateI18nText = {
     [AITableStateI18nKey.freezeToThisColumn]: '冻结至此列',
     [AITableStateI18nKey.restoreDefaultFrozenColumn]: '恢复默认冻结列',
     [AITableStateI18nKey.addFieldBefore]: '左侧插入列',
-    [AITableStateI18nKey.addFieldAfter]: '右侧插入列'
+    [AITableStateI18nKey.addFieldAfter]: '右侧插入列',
+    [AITableStateI18nKey.cascadeSelectOptionsLimit]: '选项数量不能超过 {max} 个'
 };
 
 export const getDefaultI18nTextByKey = (key: AITableStateI18nKey): string => {

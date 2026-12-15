@@ -139,14 +139,23 @@ describe('CascadeSelectFieldBase 写入', () => {
         assert.deepEqual(model.toStoredValue('吉林/朝阳', field({ is_multiple: false }), null), ['chaoyang']);
     });
 
-    it('按 aiMaxSelectOptions 截断选项总数', () => {
+    it('按 aiMaxSelectOptions 校验选项总数，不截断选项', () => {
         const settings = field().settings as CascadeSelectSettings;
-        assert.equal(model.limitOptions(settings, 2).options.length, 2);
-        assert.deepEqual(
-            model.limitOptions(settings, 2).options.map((option) => option._id),
-            ['jilin', 'chaoyang']
-        );
-        assert.equal(model.limitOptions(settings, null), settings);
-        assert.equal(model.limitOptions(settings, 99), settings);
+        const overLimit = model.validateOptions(settings, 2);
+        assert.equal(overLimit.valid, false);
+        assert.equal(overLimit.count, tree.length);
+        assert.equal(overLimit.maxCount, 2);
+        assert.equal(settings.options.length, tree.length);
+
+        const withinLimit = model.validateOptions(settings, tree.length);
+        assert.equal(withinLimit.valid, true);
+        assert.equal(withinLimit.count, tree.length);
+        assert.equal(withinLimit.maxCount, tree.length);
+
+        const noLimit = model.validateOptions(settings, null);
+        assert.equal(noLimit.valid, true);
+        assert.equal(noLimit.maxCount, undefined);
+        assert.equal(model.validateOptions(settings, 99).valid, true);
+        assert.equal(model.validateOptions({ ...settings, options: [] }, 0).valid, true);
     });
 });
