@@ -36,7 +36,7 @@ export class TextField extends TextFieldBase implements FieldOperable<string, Te
 }
 
 export function toTextFieldValue(plainText: string): FieldValue | null {
-    return plainText.trim();
+    return plainText;
 }
 
 function cellValueToSortValue(cellValue: TextFieldValue): string | null {

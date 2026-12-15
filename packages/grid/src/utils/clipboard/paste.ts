@@ -28,7 +28,7 @@ const decodeClipboardJsonData = (encoded: string) => {
 
 function extractContentFromClipboardText(clipboardText: string): string[][] {
     const contents = clipboardText
-        .split('\n')
+        .split(/\r?\n/)
         .map((row) => row.split('\t'))
         .filter((row) => row.length > 0 && row.some((cell) => cell.trim().length > 0));
 

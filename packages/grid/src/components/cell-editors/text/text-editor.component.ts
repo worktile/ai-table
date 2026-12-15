@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, inject, input, Renderer2 } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
@@ -26,8 +26,18 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
         class: 'text-cell-editor'
     }
 })
-export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit {
+export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit, OnDestroy {
     isSelectAll = input(false);
+
+    private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
+
+    private committedValue = '';
+
+    private resizeObserver: ResizeObserver | null = null;
+
+    private lastObservedWidth = 0;
+
+    private isDestroyed = false;
 
     constructor() {
         super();
@@ -35,19 +45,84 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     override ngOnInit(): void {
         super.ngOnInit();
+        this.committedValue = this.normalizeValue(this.modelValue);
         this.applyContainerClass('has-text-cell');
     }
 
     ngAfterViewInit() {
         // 解决闪烁线问题
         queueMicrotask(() => {
+            if (this.isDestroyed) {
+                return;
+            }
             this.updateStyle();
             this.handleSelectAll();
+            this.setupResizeObserver();
         });
     }
 
+    ngOnDestroy(): void {
+        this.isDestroyed = true;
+        this.teardownResizeObserver();
+        this.flushPendingValue();
+    }
+
     updateStyle() {
+        if (this.inRecordDetail()) {
+            this.fitContentHeight();
+            return;
+        }
         this.adjustElementHeight('textarea', true);
+    }
+
+    private setupResizeObserver() {
+        if (!this.inRecordDetail()) {
+            return;
+        }
+        const textarea = this.textareaRef()?.nativeElement;
+        if (!textarea) {
+            return;
+        }
+        this.teardownResizeObserver();
+        this.lastObservedWidth = textarea.offsetWidth;
+        this.resizeObserver = new ResizeObserver(() => {
+            const width = textarea.offsetWidth;
+            if (width === this.lastObservedWidth) {
+                return;
+            }
+            this.lastObservedWidth = width;
+            this.fitContentHeight();
+        });
+        this.resizeObserver.observe(textarea);
+    }
+
+    private teardownResizeObserver() {
+        this.resizeObserver?.disconnect();
+        this.resizeObserver = null;
+    }
+
+    private fitContentHeight() {
+        const textarea = this.textareaRef()?.nativeElement;
+        if (!textarea) {
+            return;
+        }
+        const scrollParent = textarea.closest('.record-detail-body') as HTMLElement | null;
+        const parentScrollTop = scrollParent?.scrollTop ?? 0;
+        const textareaScrollTop = textarea.scrollTop;
+        const minHeight = 41;
+
+        this.render2.setStyle(textarea, 'max-height', 'none');
+        this.render2.setStyle(textarea, 'overflow-y', 'hidden');
+        this.render2.setStyle(textarea, 'height', '0px');
+        const borderHeight = textarea.offsetHeight - textarea.clientHeight;
+        const nextHeight = Math.max(minHeight, textarea.scrollHeight + borderHeight);
+        this.render2.setStyle(textarea, 'height', `${nextHeight}px`);
+
+        textarea.scrollTop = textareaScrollTop;
+        if (scrollParent) {
+            const maxParentScrollTop = Math.max(0, scrollParent.scrollHeight - scrollParent.clientHeight);
+            scrollParent.scrollTop = Math.min(parentScrollTop, maxParentScrollTop);
+        }
     }
 
     handleSelectAll() {
@@ -62,7 +137,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     }
 
     onEnter(event: KeyboardEvent) {
-        if (event.shiftKey) {
+        if (this.inRecordDetail() || event.shiftKey) {
             return;
         }
         event.preventDefault();
@@ -71,6 +146,18 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
 
     updateValue() {
         super.update();
+        this.committedValue = this.normalizeValue(this.modelValue);
         this.closePopover();
+    }
+
+    private flushPendingValue(): void {
+        if (this.normalizeValue(this.modelValue) === this.committedValue) {
+            return;
+        }
+        this.updateValue();
+    }
+
+    private normalizeValue(value: string | null | undefined): string {
+        return value ?? '';
     }
 }
