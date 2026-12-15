@@ -1,0 +1,126 @@
+<div class="ai-cascade-option-modal">
+    <div class="ai-cascade-option-list">
+        @for (item of displayNodes(); track item.node._id) {
+            @let optionColor = getNodeColor(item.node);
+            <div class="ai-cascade-option-row">
+                <div class="ai-cascade-option-node" [style.paddingLeft.px]="(item.depth - 1) * 20">
+                    <input
+                        thyInput
+                        class="ai-cascade-option-input"
+                        [value]="item.node.text"
+                        (input)="updateNodeText(item.node._id, $event)"
+                        [placeholder]="i18nTexts().childPlaceholder"
+                    />
+                    @if (customColorEnabled()) {
+                        <button
+                            type="button"
+                            class="ai-cascade-option-color"
+                            [class.ai-cascade-option-color-active]="isColorPaletteOpen(item.node._id)"
+                            [class.ai-cascade-option-color-selected]="!!optionColor"
+                            [class.ai-cascade-option-color-empty]="!optionColor"
+                            [style.backgroundColor]="optionColor || null"
+                            [title]="i18nTexts().customColor"
+                            [attr.aria-label]="i18nTexts().customColor"
+                            (click)="toggleColorPalette(item.node._id, $event)"
+                        >
+                            @if (!optionColor) {
+                                <thy-icon thyIconName="palette"></thy-icon>
+                            }
+                        </button>
+                    }
+                    <div class="ai-cascade-option-actions">
+                        @if (item.depth < maxDepth) {
+                            <button
+                                thyButton="default"
+                                thyAppearance="link"
+                                thySize="sm"
+                                type="button"
+                                (click)="startAddChild(item.node._id, $event)"
+                            >
+                                <thy-icon thyIconName="plus"></thy-icon>
+                                <span>{{ i18nTexts().addChild }}</span>
+                            </button>
+                        }
+                        <button
+                            thyButton="default"
+                            thyAppearance="link"
+                            thySize="sm"
+                            type="button"
+                            (click)="removeOption(item.node._id, $event)"
+                        >
+                            <thy-icon thyIconName="trash"></thy-icon>
+                            <span>{{ i18nTexts().delete }}</span>
+                        </button>
+                    </div>
+                </div>
+                @if (customColorEnabled() && isColorPaletteOpen(item.node._id)) {
+                    <div class="ai-cascade-option-palette" [style.paddingLeft.px]="item.depth * 20">
+                        <button
+                            type="button"
+                            class="ai-cascade-option-swatch ai-cascade-option-swatch-default"
+                            [class.active]="!optionColor"
+                            [title]="i18nTexts().defaultColor"
+                            [attr.aria-label]="i18nTexts().defaultColor"
+                            (click)="clearNodeColor(item.node._id, $event)"
+                        ></button>
+                        @for (color of paletteColors; track color) {
+                            <button
+                                type="button"
+                                class="ai-cascade-option-swatch"
+                                [class.active]="isNodeColorSelected(item.node, color)"
+                                [style.backgroundColor]="color"
+                                [title]="color"
+                                [attr.aria-label]="color"
+                                (click)="selectNodeColor(item.node._id, color, $event)"
+                            ></button>
+                        }
+                    </div>
+                }
+                @if (isAddingChild(item.node._id)) {
+                    <div class="ai-cascade-option-child-input" [style.paddingLeft.px]="item.depth * 20">
+                        <input
+                            thyInput
+                            class="ai-cascade-option-input"
+                            [thyAutofocus]="true"
+                            [value]="childInput()"
+                            (input)="onChildInput($event)"
+                            (keydown.enter)="addChildOption(item.node._id, $event)"
+                            [placeholder]="i18nTexts().childPlaceholder"
+                        />
+                        <button
+                            thyButton="default"
+                            thyAppearance="link"
+                            thySize="sm"
+                            type="button"
+                            (click)="cancelAddChild()"
+                        >
+                            {{ i18nTexts().cancel }}
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    @if (error()) {
+        <div class="ai-cascade-option-error">{{ error() }}</div>
+    }
+    <div class="ai-cascade-option-root-input">
+        <input
+            thyInput
+            class="ai-cascade-option-input"
+            [thyAutofocus]="true"
+            [value]="rootInput()"
+            (input)="onRootInput($event)"
+            (keydown.enter)="addRootOption($event)"
+            [placeholder]="i18nTexts().rootPlaceholder"
+        />
+    </div>
+    <div class="ai-cascade-option-footer">
+        <button thyButton="default" thyAppearance="link" thySize="sm" type="button" (click)="cancel()">
+            {{ i18nTexts().cancel }}
+        </button>
+        <button thyButton="primary" thySize="sm" type="button" (click)="confirm()">
+            {{ i18nTexts().confirm }}
+        </button>
+    </div>
+</div>

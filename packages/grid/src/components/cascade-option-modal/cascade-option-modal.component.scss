@@ -1,0 +1,109 @@
+.ai-cascade-option-modal {
+    min-height: 160px;
+}
+
+.ai-cascade-option-list {
+    max-height: 320px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+.ai-cascade-option-node {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.ai-cascade-option-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.ai-cascade-option-color {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid #d9d9d9;
+    border-radius: 50%;
+    background-color: #fff;
+    color: #8c8c8c;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ai-cascade-option-color:hover,
+.ai-cascade-option-color-active {
+    border-color: #6698ff;
+}
+
+.ai-cascade-option-color-selected {
+    border-color: transparent;
+}
+
+.ai-cascade-option-color-active {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6698ff;
+}
+
+.ai-cascade-option-palette {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 4px;
+    padding-bottom: 8px;
+}
+
+.ai-cascade-option-swatch {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.ai-cascade-option-swatch.active {
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6698ff;
+}
+
+.ai-cascade-option-swatch-default {
+    background: linear-gradient(135deg, #ffffff 44%, #ff5b57 44%, #ff5b57 56%, #ffffff 56%);
+    border: 1px solid #d9d9d9;
+}
+
+.ai-cascade-option-actions {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.ai-cascade-option-child-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.ai-cascade-option-root-input {
+    padding-top: 4px;
+    padding-bottom: 12px;
+}
+
+.ai-cascade-option-error {
+    color: #f5222d;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.ai-cascade-option-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #f0f0f0;
+}
