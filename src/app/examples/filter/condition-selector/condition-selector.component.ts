@@ -40,6 +40,7 @@ import {
     SelectableFieldsExamplePipe,
     FieldOperationsExamplePipe,
     FieldOptionsExamplePipe,
+    CascadeFieldOptionsExamplePipe,
     logics,
     fieldOperationsMap,
     operationLabelMap
@@ -70,7 +71,8 @@ import {
         ThyTooltipDirective,
         SelectableFieldsExamplePipe,
         FieldOperationsExamplePipe,
-        FieldOptionsExamplePipe
+        FieldOptionsExamplePipe,
+        CascadeFieldOptionsExamplePipe
     ]
 })
 export class ConditionSelectorExample {
