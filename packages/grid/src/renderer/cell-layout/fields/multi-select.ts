@@ -18,11 +18,21 @@ import {
 import { AITableCellItemRenderInfo, AITableCellLayout, AITableRender, AITableSelectField } from '../../../types';
 import { AITableRenderAtom, AITableRenderAtomType } from '../../../types/atom';
 import { CellBaseLayout } from '../base';
-import { AITableSelectOptionStyle } from '@ai-table/utils';
+import { getCascadeOptionDisplayTextMap } from '../../../utils/field/cascade-option';
+import { AITableFieldType, AITableSelectOptionStyle } from '@ai-table/utils';
 
 export class MultiSelectLayout extends CellBaseLayout {
+    private cascadeOptionDisplayTextMap?: Map<string, string>;
+
     constructor(render: AITableRender, cellLayoutOption: AITableCellLayout = {}) {
         super(render, cellLayoutOption);
+    }
+
+    private getCascadeDisplayText(optionId: string): string {
+        if (!this.cascadeOptionDisplayTextMap) {
+            this.cascadeOptionDisplayTextMap = getCascadeOptionDisplayTextMap(this.renderInfo.field);
+        }
+        return this.cascadeOptionDisplayTextMap.get(optionId) || '';
     }
 
     override get minItemWidth() {
@@ -67,6 +77,7 @@ export class MultiSelectLayout extends CellBaseLayout {
         const item = (this.field as AITableSelectField).settings.options?.find((option) => option._id === itemValue);
         const fontColor = Colors.gray700;
         const { field } = this.renderInfo;
+        const itemText = field.type === AITableFieldType.cascadeSelect ? this.getCascadeDisplayText(itemValue) : item?.text || '';
         const optionStyle = (field as AITableSelectField).settings.option_style;
 
         let background = item?.bg_color ?? item?.color ?? Colors.primary;
@@ -85,7 +96,7 @@ export class MultiSelectLayout extends CellBaseLayout {
                 itemWidth += AI_TABLE_PIECE_WIDTH + AI_TABLE_TEXT_GAP + 2 * AI_TABLE_TAG_PADDING;
                 textMaxTextWidth = containerMaxWidth - 2 * AI_TABLE_TAG_PADDING - AI_TABLE_PIECE_WIDTH - AI_TABLE_TEXT_GAP;
                 itemX += AI_TABLE_PIECE_WIDTH + AI_TABLE_TEXT_GAP;
-                textAtom = this.getTextAtom(item?.text || '', textMaxTextWidth, fontSize);
+                textAtom = this.getTextAtom(itemText, textMaxTextWidth, fontSize);
                 itemWidth += textAtom.width!;
 
                 renderAtoms.push({
@@ -131,7 +142,7 @@ export class MultiSelectLayout extends CellBaseLayout {
             case AITableSelectOptionStyle.tag:
                 textMaxTextWidth = containerMaxWidth - 2 * AI_TABLE_TAG_PADDING;
                 itemWidth += 2 * AI_TABLE_TAG_PADDING;
-                textAtom = this.getTextAtom(item?.text || '', textMaxTextWidth, fontSize);
+                textAtom = this.getTextAtom(itemText, textMaxTextWidth, fontSize);
                 itemWidth += textAtom.width!;
 
                 renderAtoms.push({
@@ -155,7 +166,7 @@ export class MultiSelectLayout extends CellBaseLayout {
                 itemWidth += 2 * AI_TABLE_TAG_PADDING;
                 textMaxTextWidth = containerMaxWidth - 2 * AI_TABLE_TAG_PADDING;
                 itemX += 2 * AI_TABLE_TAG_PADDING;
-                textAtom = this.getTextAtom(item?.text || '', textMaxTextWidth, fontSize);
+                textAtom = this.getTextAtom(itemText, textMaxTextWidth, fontSize);
                 itemWidth += textAtom.width!;
 
                 renderAtoms.push({

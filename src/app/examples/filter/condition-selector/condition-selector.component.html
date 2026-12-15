@@ -97,6 +97,23 @@
                     <thy-option [thyValue]="option._id" [thyLabelText]="option.text"> </thy-option>
                 }
             </thy-select>
+        } @else if (fieldType === AITableFieldType.cascadeSelect) {
+            <thy-select
+                [ngModel]="condition.value"
+                [thyMode]="'multiple'"
+                (ngModelChange)="updateConditionValue(index, $event)"
+                thySize="lg"
+            >
+                @for (item of condition.field_id | cascadeFieldOptions: fieldsMap(); track item.option._id) {
+                    <thy-option
+                        [thyValue]="item.option._id"
+                        [thyLabelText]="item.displayText"
+                        [thyShowOptionCustom]="true"
+                    >
+                        <div [style.paddingLeft.px]="(item.depth - 1) * 12">{{ item.displayText }}</div>
+                    </thy-option>
+                }
+            </thy-select>
         } @else if (fieldType === AITableFieldType.date) {
             <thy-date-picker
                 [ngModel]="condition.value"

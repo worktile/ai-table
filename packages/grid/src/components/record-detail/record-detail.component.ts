@@ -16,6 +16,7 @@ import { ThyButton } from 'ngx-tethys/button';
 import { ThyIcon } from 'ngx-tethys/icon';
 import { ThyPopover, ThyPopoverRef } from 'ngx-tethys/popover';
 import { ThySlideRef } from 'ngx-tethys/slide';
+import { ThyNotifyService } from 'ngx-tethys/notify';
 import { AITable, AITableQueries, createDefaultField } from '../../core';
 import {
     AITableField,
@@ -171,6 +172,8 @@ export class RecordDetailComponent {
     private slideRef = inject(ThySlideRef);
 
     private thyPopover = inject(ThyPopover);
+
+    private notifyService = inject(ThyNotifyService);
 
     constructor() {
         effect(() => {
@@ -328,10 +331,13 @@ export class RecordDetailComponent {
             (popoverRef.componentInstance as AITableFieldSetting).addField.subscribe((defaultValue) => {
                 const fields = this.aiTable().gridData().fields;
                 const fieldCount = fields.length;
-                this.actions()?.addField?.({
+                const saveResult = this.actions()?.addField?.({
                     originId: fieldCount > 0 ? fields[fields.length - 1]._id : '',
                     defaultValue
                 });
+                if (saveResult && !saveResult.success && saveResult.error) {
+                    this.notifyService.error(saveResult.error);
+                }
             });
         }
     }

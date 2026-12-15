@@ -6,10 +6,12 @@ import {
     Id,
     AITableSelectOption,
     SelectSettings,
+    CascadeSelectSettings,
     AITableFilterLogical
 } from '@ai-table/utils';
 import { helpers } from 'ngx-tethys/util';
 import { Pipe, PipeTransform } from '@angular/core';
+import { buildCascadeOptionTree, collectCascadeOptionDisplayNodes, getCascadeOptionDisplayText } from '@ai-table/grid';
 
 export const logics: { value: AITableFilterLogical; label: string }[] = [
     { value: AITableFilterLogical.and, label: '且' },
@@ -51,6 +53,12 @@ export const fieldOperationsMap: Partial<Record<AITableFieldType, AITableFilterO
         AITableFilterOperation.exists
     ],
     [AITableFieldType.select]: [
+        AITableFilterOperation.in,
+        AITableFilterOperation.nin,
+        AITableFilterOperation.empty,
+        AITableFilterOperation.exists
+    ],
+    [AITableFieldType.cascadeSelect]: [
         AITableFilterOperation.in,
         AITableFilterOperation.nin,
         AITableFilterOperation.empty,
@@ -140,6 +148,34 @@ export class FieldOptionsExamplePipe implements PipeTransform {
         if (fieldType === AITableFieldType.select) {
             return (fieldsMap[fieldId]?.settings as SelectSettings)?.options ?? [];
         }
+        if (fieldType === AITableFieldType.cascadeSelect) {
+            return (fieldsMap[fieldId]?.settings as CascadeSelectSettings)?.options ?? [];
+        }
         return [];
+    }
+}
+
+export interface CascadeFilterOptionExample {
+    option: AITableSelectOption;
+    depth: number;
+    displayText: string;
+}
+
+@Pipe({
+    name: 'cascadeFieldOptions',
+    standalone: true
+})
+export class CascadeFieldOptionsExamplePipe implements PipeTransform {
+    transform(fieldId: Id, fieldsMap: Record<Id, AITableField>): CascadeFilterOptionExample[] {
+        const field = fieldsMap[fieldId];
+        if (!field || field.type !== AITableFieldType.cascadeSelect) {
+            return [];
+        }
+        const options = (field.settings as CascadeSelectSettings)?.options ?? [];
+        return collectCascadeOptionDisplayNodes(buildCascadeOptionTree(options)).map(({ node, depth }) => ({
+            option: node,
+            depth,
+            displayText: getCascadeOptionDisplayText(field, node._id)
+        }));
     }
 }

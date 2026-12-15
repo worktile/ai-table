@@ -11,7 +11,8 @@ import {
 } from '@ai-table/grid';
 import { ElementRef, Signal } from '@angular/core';
 import _ from 'lodash';
-import { Actions } from '../action';
+import { ThyNotifyService } from 'ngx-tethys/notify';
+import { Actions, validateCascadeSelectField, type FieldSaveResult } from '../action';
 import { AIViewTable } from '../types';
 import { generateCopyName } from '../utils';
 import { AITableStateI18nKey, getStateI18nTextByKey } from '../utils/i18n';
@@ -33,6 +34,12 @@ export const DividerMenuItem = {
     type: 'divider'
 };
 
+function notifySaveResult(notifyService: ThyNotifyService | undefined, result?: FieldSaveResult | void) {
+    if (result && !result.success && result.error) {
+        notifyService?.error(result.error);
+    }
+}
+
 export const EditFieldPropertyItem = (aiTable: AITable, actions: AITableActions, references: AITableReferences) => ({
     type: 'editFieldProperty',
     name: getStateI18nTextByKey(aiTable, AITableStateI18nKey.editField),
@@ -41,7 +48,8 @@ export const EditFieldPropertyItem = (aiTable: AITable, actions: AITableActions,
         aiTable: AIViewTable,
         field: Signal<AITableField>,
         origin?: HTMLElement | ElementRef<any>,
-        position?: { x: number; y: number }
+        position?: { x: number; y: number },
+        notifyService?: ThyNotifyService
     ) => {
         const fieldService = AI_TABLE_GRID_FIELD_SERVICE_MAP.get(aiTable);
         const copyField: AITableField = _.cloneDeep(field());
@@ -55,7 +63,8 @@ export const EditFieldPropertyItem = (aiTable: AITable, actions: AITableActions,
             });
             if (popoverRef) {
                 (popoverRef.componentInstance as AITableFieldSetting).setField.subscribe(({ fieldOptions }) => {
-                    updateFieldAndValues(aiTable, references, actions, fieldOptions);
+                    const result = updateFieldAndValues(aiTable, references, actions, fieldOptions);
+                    notifySaveResult(notifyService, result);
                 });
             }
             return popoverRef;
@@ -77,7 +86,10 @@ export const updateFieldAndValues = (
     const isSameType = field.type === originField.type;
     const isSameMultiple = fieldSettings?.is_multiple === originFieldSettings?.is_multiple;
 
-    Actions.setField(aiTable, options.field, options.path);
+    const saveResult = Actions.setField(aiTable, options.field, options.path);
+    if (!saveResult.success) {
+        return saveResult;
+    }
 
     if (!isSameType || !isSameMultiple) {
         const originFieldModel = FieldModelMap[originField?.type!];
@@ -113,6 +125,7 @@ export const updateFieldAndValues = (
 
         actions.updateFieldValues(fieldValueOptions);
     }
+    return saveResult;
 };
 
 export const EditFieldDescriptionItem = (aiTable: AITable) => ({
@@ -152,7 +165,13 @@ export const CopyFieldPropertyItem = (aiTable: AITable, actions: AITableActions)
         type: 'copyFieldProperty',
         name,
         icon: 'copy',
-        exec: (aiTable: AIViewTable, field: Signal<AITableField>) => {
+        exec: (
+            aiTable: AIViewTable,
+            field: Signal<AITableField>,
+            _origin?: unknown,
+            _position?: unknown,
+            notifyService?: ThyNotifyService
+        ) => {
             const fields = aiTable.fields() || [];
             const maxFields = aiTable.context?.maxFields();
             if (maxFields && fields.length >= maxFields) {
@@ -162,16 +181,23 @@ export const CopyFieldPropertyItem = (aiTable: AITable, actions: AITableActions)
             const copyName = field().name;
             let newFieldName = generateCopyName(aiTable, allFieldNames, copyName);
 
+            const copiedField: AITableField = {
+                ..._.omit(field(), 'path'),
+                _id: idCreator(),
+                name: newFieldName
+            };
+            const validation = validateCascadeSelectField(aiTable, copiedField, copiedField.type);
+            if (!validation.success) {
+                notifySaveResult(notifyService, validation);
+                return;
+            }
             const fieldOptions: AddFieldOptions = {
                 originId: field()._id,
                 isDuplicate: true,
-                defaultValue: {
-                    ..._.omit(field(), 'path'),
-                    _id: idCreator(),
-                    name: newFieldName
-                }
+                defaultValue: copiedField
             };
-            actions.addField(fieldOptions);
+            const saveResult = actions.addField(fieldOptions);
+            notifySaveResult(notifyService, saveResult);
         },
         disabled: () => {
             const fieldLength = aiTable.fields()?.length || 0;
@@ -191,7 +217,8 @@ export const AddFieldBeforeItem = (aiTable: AITable, actions: AITableActions, re
             aiTable: AIViewTable,
             field: Signal<AITableField>,
             origin?: HTMLElement | ElementRef<any>,
-            position?: { x: number; y: number }
+            position?: { x: number; y: number },
+            notifyService?: ThyNotifyService
         ) => {
             const fields = aiTable.fields() || [];
             const maxFields = aiTable.context?.maxFields();
@@ -211,11 +238,17 @@ export const AddFieldBeforeItem = (aiTable: AITable, actions: AITableActions, re
                 });
                 if (popoverRef) {
                     (popoverRef.componentInstance as AITableFieldSetting).addField.subscribe((fieldValue) => {
+                        const validation = validateCascadeSelectField(aiTable, fieldValue, fieldValue.type);
+                        if (!validation.success) {
+                            notifySaveResult(notifyService, validation);
+                            return;
+                        }
                         const fieldOptions: AddFieldOptions = {
                             beforeItemId: targetFieldId,
                             defaultValue: fieldValue
                         };
-                        actions.addField(fieldOptions);
+                        const saveResult = actions.addField(fieldOptions);
+                        notifySaveResult(notifyService, saveResult);
                     });
                 }
                 return popoverRef;
@@ -240,7 +273,8 @@ export const AddFieldAfterItem = (aiTable: AITable, actions: AITableActions, ref
             aiTable: AIViewTable,
             field: Signal<AITableField>,
             origin?: HTMLElement | ElementRef<any>,
-            position?: { x: number; y: number }
+            position?: { x: number; y: number },
+            notifyService?: ThyNotifyService
         ) => {
             const fields = aiTable.fields() || [];
             const maxFields = aiTable.context?.maxFields();
@@ -260,11 +294,17 @@ export const AddFieldAfterItem = (aiTable: AITable, actions: AITableActions, ref
                 });
                 if (popoverRef) {
                     (popoverRef.componentInstance as AITableFieldSetting).addField.subscribe((fieldValue) => {
+                        const validation = validateCascadeSelectField(aiTable, fieldValue, fieldValue.type);
+                        if (!validation.success) {
+                            notifySaveResult(notifyService, validation);
+                            return;
+                        }
                         const fieldOptions: AddFieldOptions = {
                             afterItemId: targetFieldId,
                             defaultValue: fieldValue
                         };
-                        actions.addField(fieldOptions);
+                        const saveResult = actions.addField(fieldOptions);
+                        notifySaveResult(notifyService, saveResult);
                     });
                 }
                 return popoverRef;

@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, computed, inject, input } from '@angular/core';
 import { ThyDivider } from 'ngx-tethys/divider';
 import { ThyDropdownAbstractMenu, ThyDropdownMenuItemDirective } from 'ngx-tethys/dropdown';
 import { ThyIcon } from 'ngx-tethys/icon';
+import { ThyNotifyService } from 'ngx-tethys/notify';
 import { AITableField } from '@ai-table/utils';
 import { AITableFieldMenuItem } from '../../types/field';
 import { NgClass, NgComponentOutlet } from '@angular/common';
@@ -30,6 +31,8 @@ export class AITableFieldMenu extends ThyDropdownAbstractMenu {
 
     execMenuCallback = input<(data: { menu: AITableFieldMenuItem; popoverRef?: ThyPopoverRef<any> }) => void>();
 
+    private notifyService = inject(ThyNotifyService);
+
     field = computed(() => {
         return this.aiTable.fields().find((item) => item._id === this.fieldId)!;
     });
@@ -41,7 +44,7 @@ export class AITableFieldMenu extends ThyDropdownAbstractMenu {
     execute(menu: AITableFieldMenuItem) {
         if ((menu.disabled && !menu.disabled(this.aiTable, this.field)) || !menu.disabled) {
             if (menu.exec) {
-                const popoverRef = menu.exec(this.aiTable, this.field, this.origin, this.position);
+                const popoverRef = menu.exec(this.aiTable, this.field, this.origin, this.position, this.notifyService);
                 this.execMenuCallback()?.({ menu, popoverRef });
             }
         }

@@ -1,6 +1,6 @@
 import { AITable } from '../types';
 import { AITableGridI18nKey } from '../../utils/i18n';
-import { AITableFieldGroup, AITableFieldOption, AITableFieldType } from '@ai-table/utils';
+import { AITableFieldGroup, AITableFieldOption, AITableFieldType, AITableSelectOptionStyle } from '@ai-table/utils';
 import _ from 'lodash';
 
 export const AI_TABLE_FIELD_MINI_WIDTH = 140;
@@ -38,6 +38,34 @@ export const getDefaultFieldOptions = () => {
             width: AI_TABLE_FIELD_MIDDLE_WIDTH,
             settings: {
                 is_multiple: true
+            },
+            group: AITableFieldGroup.base
+        },
+        {
+            type: AITableFieldType.cascadeSelect,
+            name: AITableGridI18nKey.fieldTypeCascadeSelect,
+            icon: 'check-circle',
+            width: AI_TABLE_FIELD_MIN_WIDTH,
+            settings: {
+                is_multiple: false,
+                option_style: AITableSelectOptionStyle.text,
+                options: [],
+                allow_select_parent: false,
+                show_parent: false
+            },
+            group: AITableFieldGroup.base
+        },
+        {
+            type: AITableFieldType.cascadeSelect,
+            name: AITableGridI18nKey.fieldTypeCascadeMultiSelect,
+            icon: 'list-check',
+            width: AI_TABLE_FIELD_MIDDLE_WIDTH,
+            settings: {
+                is_multiple: true,
+                option_style: AITableSelectOptionStyle.text,
+                options: [],
+                allow_select_parent: false,
+                show_parent: false
             },
             group: AITableFieldGroup.base
         },

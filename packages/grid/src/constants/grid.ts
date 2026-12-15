@@ -8,6 +8,7 @@ export const DBL_CLICK_EDIT_TYPE = [
     AITableFieldType.text,
     AITableFieldType.number,
     AITableFieldType.select,
+    AITableFieldType.cascadeSelect,
     AITableFieldType.date,
     AITableFieldType.member,
     AITableFieldType.link

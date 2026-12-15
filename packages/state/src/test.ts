@@ -4,3 +4,4 @@ import { BrowserDynamicTestingModule, platformBrowserDynamicTesting } from '@ang
 getTestBed().initTestEnvironment(BrowserDynamicTestingModule, platformBrowserDynamicTesting());
 
 import './testing/utils/record/sort.spec';
+import './action/field.spec';

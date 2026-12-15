@@ -41,7 +41,7 @@ import {
 import { AITable } from '../../core';
 import { AITableField, AITableFieldType, AITableSelectOptionStyle, isEmpty, isUndefinedOrNull, numberFormat } from '@ai-table/utils';
 import { AITableAvatarSize, AITableAvatarType, AITableRender, AITableSelectField } from '../../types';
-import { FieldModelMap } from '../../utils';
+import { FieldModelMap, getCascadeOptionDisplayText } from '../../utils';
 import { Drawer } from './drawer';
 import { helpers } from 'ngx-tethys/util';
 import { MultiSelectLayout } from '../cell-layout/fields';
@@ -97,6 +97,7 @@ export class CellDrawer extends Drawer {
             case AITableFieldType.link:
                 return this.renderCellText(render, ctx);
             case AITableFieldType.select:
+            case AITableFieldType.cascadeSelect:
                 cellLayout = this.renderCellSelect(ctx, render);
                 break;
             case AITableFieldType.date:
@@ -318,7 +319,10 @@ export class CellDrawer extends Drawer {
         }
         const isOperating = isActive;
         const item = (field as AITableSelectField).settings.options?.find((option) => option._id === transformValue[0]);
-        const itemName = item?.text || '';
+        const itemName =
+            field.type === AITableFieldType.cascadeSelect
+                ? getCascadeOptionDisplayText(field, transformValue[0])
+                : item?.text || '';
         const getTextEllipsis = (maxTextWidth: number, fontSize: number = AI_TABLE_COMMON_FONT_SIZE) => {
             maxTextWidth -= isOperating ? AI_TABLE_CELL_DELETE_ITEM_BUTTON_SIZE - AI_TABLE_CELL_DELETE_ITEM_BUTTON_SIZE_OFFSET : 0;
             return this.textEllipsis({
