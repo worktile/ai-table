@@ -23,6 +23,8 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
 
     autoFocus = input(true, { transform: coerceBooleanProperty });
 
+    inRecordDetail = input(false, { transform: coerceBooleanProperty });
+
     updateFieldValues = output<UpdateFieldValueOptions<TValue>[]>();
 
     modelValue!: TValue;

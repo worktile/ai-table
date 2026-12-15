@@ -2,10 +2,15 @@
 
 .ai-expand-record-slide {
     white-space: normal;
+
+    .thy-slide-container {
+        overflow: hidden;
+    }
 }
 
 .ai-record-detail {
     height: 100%;
+    overflow: hidden;
     background: variables.$white;
 }
 
@@ -40,6 +45,7 @@
 
 .record-detail-body {
     flex: 1;
+    min-height: 0;
     overflow: auto;
     padding: 8px 0;
 
@@ -48,6 +54,14 @@
     }
 
     .cell-item {
+        .text-cell-editor {
+            textarea {
+                white-space: pre-wrap;
+                overflow-y: hidden;
+                min-height: calc(45px - 4px);
+            }
+        }
+
         .field-action {
             margin-right: -15px;
             display: none;

@@ -82,6 +82,7 @@ export class DynamicCellEditorComponent implements OnInit, OnDestroy {
             this.editorComponentRef!.setInput('recordId', this.recordId());
             this.editorComponentRef!.setInput('references', this.references());
             this.editorComponentRef!.setInput('autoFocus', false);
+            this.editorComponentRef!.setInput('inRecordDetail', true);
 
             instance.updateFieldValues.subscribe((options: UpdateFieldValueOptions[]) => {
                 this.updateFieldValues.emit(options);
