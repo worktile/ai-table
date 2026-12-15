@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.5](https://github.com/worktile/ai-table/compare/0.7.4...0.7.5) (2026-12-15)
+
+
+### Bug Fixes
+
+* 行详情单行文本支持 Enter 换行 ([#904](https://github.com/worktile/ai-table/issues/904)) ([1e357e9](https://github.com/worktile/ai-table/commit/1e357e9704c3e6c19ca75423f9d4819e041b116d))
+
+
+### Features
+
+* #WIK-20221 support field descriptions in record detail ([#903](https://github.com/worktile/ai-table/issues/903)) ([ccbc486](https://github.com/worktile/ai-table/commit/ccbc486958425b66a027a64691dfd229e039cc1f)), closes [#WIK-20221](https://github.com/worktile/ai-table/issues/WIK-20221) [#WIK-20221](https://github.com/worktile/ai-table/issues/WIK-20221)
+
+
+
 ## [0.7.4](https://github.com/worktile/ai-table/compare/0.7.3...0.7.4) (2026-12-14)
 
 

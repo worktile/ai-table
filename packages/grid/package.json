@@ -1,6 +1,6 @@
 {
     "name": "@ai-table/grid",
-    "version": "0.7.4",
+    "version": "0.7.5",
     "peerDependencies": {
         "@angular/common": "^22.0.0",
         "@angular/core": "^22.0.0",
