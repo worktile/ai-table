@@ -31,13 +31,10 @@ export class TextField extends TextFieldBase implements FieldOperable<string, Te
     }
 
     toFieldValue(plainText: string): FieldValue | null {
-        return toTextFieldValue(plainText);
+        return plainText;
     }
 }
 
-export function toTextFieldValue(plainText: string): FieldValue | null {
-    return plainText.trim();
-}
 
 function cellValueToSortValue(cellValue: TextFieldValue): string | null {
     return (cellValue && cellValue.trim()) || null;

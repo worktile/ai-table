@@ -107,16 +107,9 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
             return;
         }
         const scrollParent = textarea.closest('.record-detail-body') as HTMLElement | null;
-        const scrollTop = scrollParent?.scrollTop ?? 0;
-        const prevHeight = textarea.offsetHeight;
+        const parentScrollTop = scrollParent?.scrollTop ?? 0;
+        const textareaScrollTop = textarea.scrollTop;
         const minHeight = 41;
-
-        let offsetTopInScrollParent = 0;
-        if (scrollParent) {
-            const parentRect = scrollParent.getBoundingClientRect();
-            const textareaRect = textarea.getBoundingClientRect();
-            offsetTopInScrollParent = textareaRect.top - parentRect.top + scrollTop;
-        }
 
         this.render2.setStyle(textarea, 'max-height', 'none');
         this.render2.setStyle(textarea, 'overflow-y', 'hidden');
@@ -125,19 +118,10 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         const nextHeight = Math.max(minHeight, textarea.scrollHeight + borderHeight);
         this.render2.setStyle(textarea, 'height', `${nextHeight}px`);
 
+        textarea.scrollTop = textareaScrollTop;
         if (scrollParent) {
-            const heightDelta = nextHeight - prevHeight;
-            if (heightDelta !== 0 && offsetTopInScrollParent < scrollTop) {
-                scrollParent.scrollTop = scrollTop + heightDelta;
-                return;
-            }
-            scrollParent.scrollTop = scrollTop;
-            if (heightDelta > 0 && document.activeElement === textarea) {
-                const overflowBottom = textarea.getBoundingClientRect().bottom - scrollParent.getBoundingClientRect().bottom;
-                if (overflowBottom > 0) {
-                    scrollParent.scrollTop = scrollTop + Math.min(heightDelta, overflowBottom);
-                }
-            }
+            const maxParentScrollTop = Math.max(0, scrollParent.scrollHeight - scrollParent.clientHeight);
+            scrollParent.scrollTop = Math.min(parentScrollTop, maxParentScrollTop);
         }
     }
 
