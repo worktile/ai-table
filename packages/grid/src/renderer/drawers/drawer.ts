@@ -19,10 +19,8 @@ import {
     WebOutlinedPath
 } from '../../constants';
 import { AITable } from '../../core';
-import {
+import type {
     AITableArc,
-    AITableAvatarSize,
-    AITableAvatarType,
     AITableCtxStyle,
     AITableImage,
     AITableLabel,
@@ -33,8 +31,11 @@ import {
     AITableWrapText,
     AITableWrapTextData
 } from '../../types';
-import { getTextWidth, imageCache, textDataCache, TextMeasure } from '../../utils';
-import { AITableRenderAtom } from '../../types/atom';
+import { AITableAvatarSize, AITableAvatarType } from '../../types/avatar';
+import { getTextWidth, textDataCache } from '../../utils/get-text-width';
+import { imageCache } from '../../utils/image-cache';
+import { TextMeasure } from '../../utils/text-measure';
+import type { AITableRenderAtom } from '../../types/atom';
 import Konva from 'konva';
 
 // 用于正确地分割字符串，包括表情符号

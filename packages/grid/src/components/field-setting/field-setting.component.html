@@ -40,6 +40,26 @@
                 ></thy-switch>
             </div>
         }
+        @if (isCascadeSelect()) {
+            <div class="d-flex justify-content-between mt-3">
+                {{ i18nTexts().allowSelectParent }}
+                <thy-switch
+                    name="allowSelectParent"
+                    [(ngModel)]="allowSelectParent"
+                    (ngModelChange)="allowSelectParentChange()"
+                    thySize="sm"
+                ></thy-switch>
+            </div>
+            <div class="d-flex justify-content-between mt-3">
+                {{ i18nTexts().showParent }}
+                <thy-switch
+                    name="showParent"
+                    [(ngModel)]="showParent"
+                    (ngModelChange)="showParentChange()"
+                    thySize="sm"
+                ></thy-switch>
+            </div>
+        }
     </thy-form-group>
     @if (aiExternalTemplate()) {
         <ng-container *ngTemplateOutlet="aiExternalTemplate()"></ng-container>

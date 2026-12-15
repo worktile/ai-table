@@ -3,6 +3,7 @@ export * from './cell-editors/date/date-editor.component';
 export * from './cell-editors/link/link-editor.component';
 export * from './cell-editors/number/number-editor.component';
 export * from './cell-editors/select/select-editor.component';
+export * from './cell-editors/cascade/cascade-select-editor.component';
 export * from './cell-editors/text/text-editor.component';
 export * from './cell-views/select/option.component';
 export * from './cascade-option-modal/cascade-option-modal.component';

@@ -1,4 +1,4 @@
-import { CascadeSelectOption, idCreator } from '@ai-table/utils';
+import { AITableField, AITableFieldType, CascadeSelectOption, FieldModelBaseMap, idCreator } from '@ai-table/utils';
 
 export const CASCADE_SELECT_MAX_DEPTH = 4;
 
@@ -244,4 +244,12 @@ export function removeCascadeOption(nodes: CascadeOptionNode[], optionId: string
     };
     const nextNodes = visit(nodes);
     return changed ? nextNodes : nodes;
+}
+
+export function isCascadeOptionSelectable(node: CascadeOptionNode, allowSelectParent: boolean): boolean {
+    return allowSelectParent || !(node.children && node.children.length);
+}
+
+export function getCascadeOptionDisplayText(field: AITableField, optionId: string): string {
+    return FieldModelBaseMap[AITableFieldType.cascadeSelect]?.cellFullText([optionId], field)?.[0] || '';
 }

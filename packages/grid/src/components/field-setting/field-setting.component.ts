@@ -123,6 +123,10 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
 
     isMultipleMember = false;
 
+    allowSelectParent = false;
+
+    showParent = false;
+
     isCascadeSelect = computed(() => this.aiEditField().type === AITableFieldType.cascadeSelect);
 
     private thyDialog = inject(ThyDialog);
@@ -133,6 +137,16 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         super.ngOnInit();
         this.isMultipleMember =
             this.aiEditField().type === AITableFieldType.member && !!(this.aiEditField().settings as MemberSettings)?.is_multiple;
+        if (this.isCascadeSelect()) {
+            const settings = this.aiEditField().settings as CascadeSelectSettings | undefined;
+            this.allowSelectParent = !!settings?.allow_select_parent;
+            this.showParent = !!settings?.show_parent;
+        }
+    }
+
+    private syncCascadeSelectSwitches(settings?: CascadeSelectSettings) {
+        this.allowSelectParent = !!settings?.allow_select_parent;
+        this.showParent = !!settings?.show_parent;
     }
 
     checkUniqueName = (fieldName: string) => {
@@ -187,6 +201,9 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
 
             return _.omit({ ...item, ...field, name, settings }, 'path');
         });
+        if (field.type === AITableFieldType.cascadeSelect) {
+            this.syncCascadeSelectSwitches(this.aiEditField().settings as CascadeSelectSettings | undefined);
+        }
         setTimeout(() => {
             this.thyPopoverRef.updatePosition();
         }, 0);
@@ -200,6 +217,24 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
                 is_multiple: this.isMultipleMember
             }
         });
+    }
+
+    private updateCascadeSelectSettings(settings: Partial<CascadeSelectSettings>) {
+        this.aiEditField.set({
+            ...this.aiEditField(),
+            settings: {
+                ...((this.aiEditField().settings || {}) as CascadeSelectSettings),
+                ...settings
+            }
+        });
+    }
+
+    allowSelectParentChange() {
+        this.updateCascadeSelectSettings({ allow_select_parent: this.allowSelectParent });
+    }
+
+    showParentChange() {
+        this.updateCascadeSelectSettings({ show_parent: this.showParent });
     }
 
     fieldTypeClick(e: Event) {
@@ -243,7 +278,9 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
                 ...field,
                 settings: {
                     ...(field.settings || {}),
-                    ...settings
+                    ...settings,
+                    allow_select_parent: this.allowSelectParent,
+                    show_parent: this.showParent
                 }
             }));
             this.editFieldProperty();
@@ -256,6 +293,8 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
             columnNamePlaceholder: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.fieldColumnNamePlaceholder),
             fieldType: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.fieldType),
             allowMultipleMembers: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.allowMultipleMembers),
+            allowSelectParent: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.allowSelectParent),
+            showParent: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.showParent),
             cancel: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.cancel),
             confirm: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.confirm),
             nextStep: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.nextStep),

@@ -48,7 +48,9 @@ export const getDefaultFieldOptions = () => {
             width: AI_TABLE_FIELD_MIN_WIDTH,
             settings: {
                 is_multiple: false,
-                options: []
+                options: [],
+                allow_select_parent: false,
+                show_parent: false
             },
             group: AITableFieldGroup.base
         },
@@ -59,7 +61,9 @@ export const getDefaultFieldOptions = () => {
             width: AI_TABLE_FIELD_MIDDLE_WIDTH,
             settings: {
                 is_multiple: true,
-                options: []
+                options: [],
+                allow_select_parent: false,
+                show_parent: false
             },
             group: AITableFieldGroup.base
         },

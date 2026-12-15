@@ -22,6 +22,12 @@ export class SelectOptionComponent {
 
     displayOption = input.required<AITableSelectOption>();
 
+    displayText = input<string | null>(null);
+
+    text = computed(() => {
+        return this.displayText() ?? this.displayOption().text;
+    });
+
     optionStyle = computed(() => {
         return (this.field() as AITableSelectField).settings.option_style || AITableSelectOptionStyle.text;
     });

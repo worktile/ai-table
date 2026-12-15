@@ -51,6 +51,12 @@
     }
 }
 
+.cascade-select-cell-editor {
+    .ai-cascade-select-option {
+        display: block;
+    }
+}
+
 .select-cell-editor {
     .thy-select-custom:focus .form-control-custom:not(.disabled) {
         border: 2px solid variables.$primary;
