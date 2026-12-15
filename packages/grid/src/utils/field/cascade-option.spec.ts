@@ -1,10 +1,13 @@
-import { AITableField, AITableFieldType, CascadeSelectSettings } from '@ai-table/utils';
+import { AITableField, AITableFieldType, AITableSelectOptionStyle, CascadeSelectSettings } from '@ai-table/utils';
 import { getDefaultFieldOptions } from '../../core/constants/field';
 import {
     buildCascadeOptionTree,
     collectCascadeOptionDisplayNodes,
+    flattenCascadeOptionTree,
     getCascadeOptionDisplayText,
-    isCascadeOptionSelectable
+    isCascadeCustomColorEnabled,
+    isCascadeOptionSelectable,
+    updateCascadeOptionColor
 } from './cascade-option';
 
 function cascadeField(settings: Partial<CascadeSelectSettings> = {}): AITableField {
@@ -34,6 +37,35 @@ describe('cascade option parent settings', () => {
             expect((item.settings as CascadeSelectSettings).show_parent).toBe(false);
         });
         expect(cascadeOptions.map((item) => (item.settings as CascadeSelectSettings).is_multiple)).toEqual([false, true]);
+        cascadeOptions.forEach((item) => {
+            expect((item.settings as CascadeSelectSettings).option_style).toBe(AITableSelectOptionStyle.text);
+        });
+    });
+
+    it('自定义颜色默认关闭，开启后通过 option_style 与单选多选共用样式配置', () => {
+        expect(isCascadeCustomColorEnabled(undefined)).toBe(false);
+        expect(isCascadeCustomColorEnabled({ is_multiple: false, options: [] })).toBe(false);
+        expect(isCascadeCustomColorEnabled({ is_multiple: false, options: [], option_style: AITableSelectOptionStyle.text })).toBe(false);
+        expect(isCascadeCustomColorEnabled({ is_multiple: false, options: [], option_style: AITableSelectOptionStyle.tag })).toBe(true);
+        expect(isCascadeCustomColorEnabled({ is_multiple: false, options: [], option_style: AITableSelectOptionStyle.dot })).toBe(true);
+        expect(isCascadeCustomColorEnabled({ is_multiple: false, options: [], option_style: AITableSelectOptionStyle.piece })).toBe(true);
+    });
+
+    it('按节点设置与清除颜色时保留树结构与父子关系', () => {
+        const tree = buildCascadeOptionTree((cascadeField().settings as CascadeSelectSettings).options);
+        const coloredNodes = updateCascadeOptionColor(tree, 'c1-1', '#69B1E4');
+        const flattened = flattenCascadeOptionTree(coloredNodes);
+        const child = flattened.find((option) => option._id === 'c1-1')!;
+        expect(child.color).toBe('#69B1E4');
+        expect(child.bg_color).toBe('#69B1E4');
+        expect(child.parent_id).toBe('c1');
+        expect(flattened.filter((option) => option._id !== 'c1-1').every((option) => !option.color && !option.bg_color)).toBe(true);
+
+        const clearedNodes = updateCascadeOptionColor(coloredNodes, 'c1-1', null);
+        const clearedChild = flattenCascadeOptionTree(clearedNodes).find((option) => option._id === 'c1-1')!;
+        expect(clearedChild.color).toBeUndefined();
+        expect(clearedChild.bg_color).toBeUndefined();
+        expect(clearedChild.parent_id).toBe('c1');
     });
 
     it('禁止选择父层级时仅叶子节点可选，开启后父节点可选但不展开后代', () => {

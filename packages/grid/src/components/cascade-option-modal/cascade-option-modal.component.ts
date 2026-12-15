@@ -8,6 +8,7 @@ import { AITableField, CascadeSelectSettings } from '@ai-table/utils';
 import { AITable } from '../../core';
 import { AITableGridI18nKey, getI18nTextByKey } from '../../utils/i18n';
 import {
+    CASCADE_OPTION_COLOR_PALETTE,
     CASCADE_SELECT_MAX_DEPTH,
     CascadeOptionNode,
     addCascadeChildOption,
@@ -16,8 +17,11 @@ import {
     canAddCascadeChild,
     collectCascadeOptionDisplayNodes,
     flattenCascadeOptionTree,
+    getCascadeOptionColor,
     getCascadeOptionDepth,
+    isCascadeCustomColorEnabled,
     removeCascadeOption,
+    updateCascadeOptionColor,
     updateCascadeOptionText
 } from '../../utils/field';
 
@@ -29,6 +33,7 @@ import {
         <div class="ai-cascade-option-modal">
             <div class="ai-cascade-option-list">
                 @for (item of displayNodes(); track item.node._id) {
+                    @let optionColor = getNodeColor(item.node);
                     <div class="ai-cascade-option-row">
                         <div class="ai-cascade-option-node" [style.paddingLeft.px]="(item.depth - 1) * 20">
                             <input
@@ -38,6 +43,23 @@ import {
                                 (input)="updateNodeText(item.node._id, $event)"
                                 [placeholder]="i18nTexts().childPlaceholder"
                             />
+                            @if (customColorEnabled()) {
+                                <button
+                                    type="button"
+                                    class="ai-cascade-option-color"
+                                    [class.ai-cascade-option-color-active]="isColorPaletteOpen(item.node._id)"
+                                    [class.ai-cascade-option-color-selected]="!!optionColor"
+                                    [class.ai-cascade-option-color-empty]="!optionColor"
+                                    [style.backgroundColor]="optionColor || null"
+                                    [title]="i18nTexts().customColor"
+                                    [attr.aria-label]="i18nTexts().customColor"
+                                    (click)="toggleColorPalette(item.node._id, $event)"
+                                >
+                                    @if (!optionColor) {
+                                        <thy-icon thyIconName="palette"></thy-icon>
+                                    }
+                                </button>
+                            }
                             <div class="ai-cascade-option-actions">
                                 @if (item.depth < maxDepth) {
                                     <button
@@ -63,6 +85,29 @@ import {
                                 </button>
                             </div>
                         </div>
+                        @if (customColorEnabled() && isColorPaletteOpen(item.node._id)) {
+                            <div class="ai-cascade-option-palette" [style.paddingLeft.px]="item.depth * 20">
+                                <button
+                                    type="button"
+                                    class="ai-cascade-option-swatch ai-cascade-option-swatch-default"
+                                    [class.active]="!optionColor"
+                                    [title]="i18nTexts().defaultColor"
+                                    [attr.aria-label]="i18nTexts().defaultColor"
+                                    (click)="clearNodeColor(item.node._id, $event)"
+                                ></button>
+                                @for (color of paletteColors; track color) {
+                                    <button
+                                        type="button"
+                                        class="ai-cascade-option-swatch"
+                                        [class.active]="isNodeColorSelected(item.node, color)"
+                                        [style.backgroundColor]="color"
+                                        [title]="color"
+                                        [attr.aria-label]="color"
+                                        (click)="selectNodeColor(item.node._id, color, $event)"
+                                    ></button>
+                                }
+                            </div>
+                        }
                         @if (isAddingChild(item.node._id)) {
                             <div class="ai-cascade-option-child-input" [style.paddingLeft.px]="item.depth * 20">
                                 <input
@@ -136,6 +181,62 @@ import {
                 min-width: 0;
             }
 
+            .ai-cascade-option-color {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 22px;
+                height: 22px;
+                padding: 0;
+                border: 1px solid #d9d9d9;
+                border-radius: 50%;
+                background-color: #fff;
+                color: #8c8c8c;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+
+            .ai-cascade-option-color:hover,
+            .ai-cascade-option-color-active {
+                border-color: #6698ff;
+            }
+
+            .ai-cascade-option-color-selected {
+                border-color: transparent;
+            }
+
+            .ai-cascade-option-color-active {
+                box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6698ff;
+            }
+
+            .ai-cascade-option-palette {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+                padding-top: 4px;
+                padding-bottom: 8px;
+            }
+
+            .ai-cascade-option-swatch {
+                width: 18px;
+                height: 18px;
+                padding: 0;
+                border: none;
+                border-radius: 50%;
+                cursor: pointer;
+                flex-shrink: 0;
+            }
+
+            .ai-cascade-option-swatch.active {
+                box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #6698ff;
+            }
+
+            .ai-cascade-option-swatch-default {
+                background: linear-gradient(135deg, #ffffff 44%, #ff5b57 44%, #ff5b57 56%, #ffffff 56%);
+                border: 1px solid #d9d9d9;
+            }
+
             .ai-cascade-option-actions {
                 display: flex;
                 align-items: center;
@@ -179,15 +280,23 @@ export class AITableCascadeOptionModal implements OnInit {
 
     readonly maxDepth = CASCADE_SELECT_MAX_DEPTH;
 
+    readonly paletteColors = CASCADE_OPTION_COLOR_PALETTE;
+
     protected readonly nodes = signal<CascadeOptionNode[]>([]);
 
     readonly displayNodes = computed(() => collectCascadeOptionDisplayNodes(this.nodes()));
+
+    readonly customColorEnabled = computed(() => {
+        return isCascadeCustomColorEnabled(this.aiEditField().settings as CascadeSelectSettings | undefined);
+    });
 
     readonly rootInput = signal('');
 
     readonly childInput = signal('');
 
     protected readonly addingChildParentId = signal<string | null>(null);
+
+    readonly expandedColorOptionId = signal<string | null>(null);
 
     readonly error = signal<string | null>(null);
 
@@ -204,13 +313,49 @@ export class AITableCascadeOptionModal implements OnInit {
             addChild: getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionAddChild),
             delete: getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionDelete),
             cancel: getI18nTextByKey(aiTable, AITableGridI18nKey.cancel),
-            confirm: getI18nTextByKey(aiTable, AITableGridI18nKey.confirm)
+            confirm: getI18nTextByKey(aiTable, AITableGridI18nKey.confirm),
+            customColor: getI18nTextByKey(aiTable, AITableGridI18nKey.customColor),
+            defaultColor: getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionDefaultColor)
         };
     });
 
     updateNodeText(optionId: string, event: Event): void {
         const value = (event.target as HTMLInputElement).value;
         this.nodes.update((nodes) => updateCascadeOptionText(nodes, optionId, value));
+        this.error.set(null);
+    }
+
+    getNodeColor(option: CascadeOptionNode): string | undefined {
+        return getCascadeOptionColor(option);
+    }
+
+    isColorPaletteOpen(optionId: string): boolean {
+        return this.expandedColorOptionId() === optionId;
+    }
+
+    toggleColorPalette(optionId: string, event?: Event): void {
+        event?.preventDefault();
+        event?.stopPropagation();
+        this.expandedColorOptionId.update((currentId) => (currentId === optionId ? null : optionId));
+    }
+
+    isNodeColorSelected(option: CascadeOptionNode, color: string): boolean {
+        return getCascadeOptionColor(option)?.toLowerCase() === color.toLowerCase();
+    }
+
+    selectNodeColor(optionId: string, color: string, event?: Event): void {
+        event?.preventDefault();
+        event?.stopPropagation();
+        this.nodes.update((nodes) => updateCascadeOptionColor(nodes, optionId, color));
+        this.expandedColorOptionId.set(null);
+        this.error.set(null);
+    }
+
+    clearNodeColor(optionId: string, event?: Event): void {
+        event?.preventDefault();
+        event?.stopPropagation();
+        this.nodes.update((nodes) => updateCascadeOptionColor(nodes, optionId, null));
+        this.expandedColorOptionId.set(null);
         this.error.set(null);
     }
 
@@ -275,6 +420,10 @@ export class AITableCascadeOptionModal implements OnInit {
         const addingChildParentId = this.addingChildParentId();
         if (addingChildParentId && getCascadeOptionDepth(this.nodes(), addingChildParentId) === 0) {
             this.cancelAddChild();
+        }
+        const expandedColorOptionId = this.expandedColorOptionId();
+        if (expandedColorOptionId && getCascadeOptionDepth(this.nodes(), expandedColorOptionId) === 0) {
+            this.expandedColorOptionId.set(null);
         }
         this.error.set(null);
     }

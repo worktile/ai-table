@@ -1,6 +1,26 @@
-import { AITableField, AITableFieldType, CascadeSelectOption, FieldModelBaseMap, idCreator } from '@ai-table/utils';
+import {
+    AITableField,
+    AITableFieldType,
+    AITableSelectOptionStyle,
+    CascadeSelectOption,
+    CascadeSelectSettings,
+    DEFAULT_COLORS,
+    FieldModelBaseMap,
+    idCreator
+} from '@ai-table/utils';
 
 export const CASCADE_SELECT_MAX_DEPTH = 4;
+
+export const CASCADE_OPTION_COLOR_PALETTE = DEFAULT_COLORS.slice(10, 20);
+
+export function isCascadeCustomColorEnabled(settings?: CascadeSelectSettings | null): boolean {
+    const optionStyle = settings?.option_style;
+    return !!optionStyle && optionStyle !== AITableSelectOptionStyle.text;
+}
+
+export function getCascadeOptionColor(option?: CascadeSelectOption | null): string | undefined {
+    return option?.bg_color || option?.color || undefined;
+}
 
 export interface CascadeOptionNode extends CascadeSelectOption {
     children: CascadeOptionNode[];
@@ -248,6 +268,41 @@ export function removeCascadeOption(nodes: CascadeOptionNode[], optionId: string
 
 export function isCascadeOptionSelectable(node: CascadeOptionNode, allowSelectParent: boolean): boolean {
     return allowSelectParent || !(node.children && node.children.length);
+}
+
+export function updateCascadeOptionColor(
+    nodes: CascadeOptionNode[],
+    optionId: string,
+    color: string | null | undefined
+): CascadeOptionNode[] {
+    const nextColor = color || '';
+    let changed = false;
+    const visit = (items: CascadeOptionNode[]): CascadeOptionNode[] => {
+        let childrenChanged = false;
+        const next = items.map((item) => {
+            if (item._id === optionId) {
+                if ((item.bg_color || item.color || '') === nextColor && !!item.color === !!nextColor && !!item.bg_color === !!nextColor) {
+                    return item;
+                }
+                changed = true;
+                if (!nextColor) {
+                    const { color: _color, bg_color: _bgColor, ...rest } = item;
+                    return rest;
+                }
+                return { ...item, color: nextColor, bg_color: nextColor };
+            }
+            const nextChildren = visit(item.children);
+            if (nextChildren !== item.children) {
+                changed = true;
+                childrenChanged = true;
+                return { ...item, children: nextChildren };
+            }
+            return item;
+        });
+        return childrenChanged || next.some((item, index) => item !== items[index]) ? next : items;
+    };
+    const nextNodes = visit(nodes);
+    return changed ? nextNodes : nodes;
 }
 
 export function getCascadeOptionDisplayText(field: AITableField, optionId: string): string {

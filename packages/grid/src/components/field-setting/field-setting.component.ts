@@ -36,6 +36,7 @@ import {
     AITableFieldOption,
     AITableFieldSettings,
     AITableFieldType,
+    AITableSelectOptionStyle,
     CascadeSelectSettings,
     IsMultiple,
     MemberSettings,
@@ -47,7 +48,7 @@ import { AITableFieldIsSameOptionPipe } from '../../pipes';
 import * as _ from 'lodash';
 import { AITableGridI18nKey, getI18nTextByKey } from '../../utils/i18n';
 import { AITable, createDefaultFieldName, getFieldOptionByField, getFieldOptions } from '../../core';
-import { getOptionsByFieldAndRecords } from '../../utils';
+import { getOptionsByFieldAndRecords, isCascadeCustomColorEnabled } from '../../utils';
 import { AITableCascadeOptionModal } from '../cascade-option-modal/cascade-option-modal.component';
 import { AITableFieldSettingBase } from './field-setting-base.component';
 
@@ -127,6 +128,8 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
 
     showParent = false;
 
+    customColor = false;
+
     isCascadeSelect = computed(() => this.aiEditField().type === AITableFieldType.cascadeSelect);
 
     private thyDialog = inject(ThyDialog);
@@ -138,15 +141,14 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         this.isMultipleMember =
             this.aiEditField().type === AITableFieldType.member && !!(this.aiEditField().settings as MemberSettings)?.is_multiple;
         if (this.isCascadeSelect()) {
-            const settings = this.aiEditField().settings as CascadeSelectSettings | undefined;
-            this.allowSelectParent = !!settings?.allow_select_parent;
-            this.showParent = !!settings?.show_parent;
+            this.syncCascadeSelectSwitches(this.aiEditField().settings as CascadeSelectSettings | undefined);
         }
     }
 
     private syncCascadeSelectSwitches(settings?: CascadeSelectSettings) {
         this.allowSelectParent = !!settings?.allow_select_parent;
         this.showParent = !!settings?.show_parent;
+        this.customColor = isCascadeCustomColorEnabled(settings);
     }
 
     checkUniqueName = (fieldName: string) => {
@@ -237,6 +239,12 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         this.updateCascadeSelectSettings({ show_parent: this.showParent });
     }
 
+    customColorChange() {
+        this.updateCascadeSelectSettings({
+            option_style: this.customColor ? AITableSelectOptionStyle.tag : AITableSelectOptionStyle.text
+        });
+    }
+
     fieldTypeClick(e: Event) {
         e.preventDefault();
         e.stopPropagation();
@@ -295,6 +303,7 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
             allowMultipleMembers: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.allowMultipleMembers),
             allowSelectParent: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.allowSelectParent),
             showParent: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.showParent),
+            customColor: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.customColor),
             cancel: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.cancel),
             confirm: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.confirm),
             nextStep: getI18nTextByKey(this.aiTable(), AITableGridI18nKey.nextStep),

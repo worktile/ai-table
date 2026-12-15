@@ -59,6 +59,15 @@
                     thySize="sm"
                 ></thy-switch>
             </div>
+            <div class="d-flex justify-content-between mt-3">
+                {{ i18nTexts().customColor }}
+                <thy-switch
+                    name="customColor"
+                    [(ngModel)]="customColor"
+                    (ngModelChange)="customColorChange()"
+                    thySize="sm"
+                ></thy-switch>
+            </div>
         }
     </thy-form-group>
     @if (aiExternalTemplate()) {
