@@ -29,7 +29,14 @@ export class AITableFieldSettingBase implements OnInit {
         this.originField = this.aiEditField();
     }
 
+    protected validateBeforeSave(): boolean {
+        return true;
+    }
+
     editFieldProperty() {
+        if (!this.validateBeforeSave()) {
+            return;
+        }
         if (this.isUpdate()) {
             const originFieldType = this.originField?.type;
             this.setField.emit({

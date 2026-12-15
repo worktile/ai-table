@@ -76,15 +76,15 @@
                         }
                     </div>
                 }
-                @if (isAddingChild(item.node._id)) {
-                    <div class="ai-cascade-option-child-input" [style.paddingLeft.px]="item.depth * 20">
+                @if (isAddingChildAnchor(item.node._id)) {
+                    <div class="ai-cascade-option-child-input" [style.paddingLeft.px]="addingChildPaddingLeft()">
                         <input
                             thyInput
                             class="ai-cascade-option-input"
                             [thyAutofocus]="true"
                             [value]="childInput()"
                             (input)="onChildInput($event)"
-                            (keydown.enter)="addChildOption(item.node._id, $event)"
+                            (keydown.enter)="addPendingChildOption($event)"
                             [placeholder]="i18nTexts().childPlaceholder"
                         />
                         <button

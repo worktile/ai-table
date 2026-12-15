@@ -19,6 +19,7 @@ import {
     flattenCascadeOptionTree,
     getCascadeOptionColor,
     getCascadeOptionDepth,
+    getLastCascadeDescendantId,
     isCascadeCustomColorEnabled,
     removeCascadeOption,
     updateCascadeOptionColor,
@@ -56,6 +57,20 @@ export class AITableCascadeOptionModal implements OnInit {
     readonly childInput = signal('');
 
     protected readonly addingChildParentId = signal<string | null>(null);
+
+    readonly addingChildAnchorId = computed(() => {
+        const parentId = this.addingChildParentId();
+        return parentId ? getLastCascadeDescendantId(this.nodes(), parentId) : null;
+    });
+
+    readonly addingChildPaddingLeft = computed(() => {
+        const parentId = this.addingChildParentId();
+        if (!parentId) {
+            return 0;
+        }
+        const depth = getCascadeOptionDepth(this.nodes(), parentId);
+        return depth > 0 ? depth * 20 : 0;
+    });
 
     readonly expandedColorOptionId = signal<string | null>(null);
 
@@ -128,10 +143,29 @@ export class AITableCascadeOptionModal implements OnInit {
         this.childInput.set((event.target as HTMLInputElement).value);
     }
 
+    private isComposingEnter(event?: Event): boolean {
+        const keyboardEvent = event as KeyboardEvent | undefined;
+        return !!keyboardEvent?.isComposing;
+    }
+
+    private validateOptionText(text: string): boolean {
+        if (text.includes('/')) {
+            this.error.set(getI18nTextByKey(this.aiTable(), AITableGridI18nKey.cascadeOptionInvalidText));
+            return false;
+        }
+        return true;
+    }
+
     addRootOption(event?: Event): void {
+        if (this.isComposingEnter(event)) {
+            return;
+        }
         event?.preventDefault();
         const text = this.rootInput().trim();
         if (!text) {
+            return;
+        }
+        if (!this.validateOptionText(text)) {
             return;
         }
         this.nodes.update((nodes) => addCascadeRootOption(nodes, text).nodes);
@@ -150,14 +184,27 @@ export class AITableCascadeOptionModal implements OnInit {
         this.error.set(null);
     }
 
-    isAddingChild(optionId: string): boolean {
-        return this.addingChildParentId() === optionId;
+    isAddingChildAnchor(optionId: string): boolean {
+        return this.addingChildAnchorId() === optionId;
+    }
+
+    addPendingChildOption(event?: Event): void {
+        const parentId = this.addingChildParentId();
+        if (parentId) {
+            this.addChildOption(parentId, event);
+        }
     }
 
     addChildOption(parentId: string, event?: Event): void {
+        if (this.isComposingEnter(event)) {
+            return;
+        }
         event?.preventDefault();
         const text = this.childInput().trim();
         if (!text || !canAddCascadeChild(this.nodes(), parentId)) {
+            return;
+        }
+        if (!this.validateOptionText(text)) {
             return;
         }
         const result = addCascadeChildOption(this.nodes(), parentId, text);
@@ -189,10 +236,35 @@ export class AITableCascadeOptionModal implements OnInit {
         this.error.set(null);
     }
 
+    private commitPendingInputs(): void {
+        const rootText = this.rootInput().trim();
+        if (rootText) {
+            this.nodes.update((nodes) => addCascadeRootOption(nodes, rootText).nodes);
+        }
+        this.rootInput.set('');
+
+        const parentId = this.addingChildParentId();
+        const childText = this.childInput().trim();
+        if (parentId && childText) {
+            const result = addCascadeChildOption(this.nodes(), parentId, childText);
+            if (result) {
+                this.nodes.set(result.nodes);
+            }
+        }
+        this.addingChildParentId.set(null);
+        this.childInput.set('');
+    }
+
     confirm(): void {
         const aiTable = this.aiTable();
-        if (collectCascadeOptionDisplayNodes(this.nodes()).some(({ node }) => !node.text?.trim())) {
+        this.commitPendingInputs();
+        const displayNodes = collectCascadeOptionDisplayNodes(this.nodes());
+        if (displayNodes.some(({ node }) => !node.text?.trim())) {
             this.error.set(getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionTextRequired));
+            return;
+        }
+        if (displayNodes.some(({ node }) => (node.text || '').includes('/'))) {
+            this.error.set(getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionInvalidText));
             return;
         }
         const options = flattenCascadeOptionTree(this.nodes()).map((option) => ({

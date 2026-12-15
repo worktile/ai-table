@@ -15,6 +15,7 @@ import {
     AITableViewField,
     AITableFilterCondition,
     AITableFilterOperation,
+    CascadeSelectSettings,
     isEmpty
 } from '@ai-table/utils';
 
@@ -139,14 +140,33 @@ export function getDefaultRecordDataByFilter(
                     field?.type === AITableFieldType.cascadeSelect &&
                     [AITableFilterOperation.eq, AITableFilterOperation.in].includes(condition.operation)
                 ) {
-                    const value = Array.isArray(condition.value)
+                    const rawValue = Array.isArray(condition.value)
                         ? condition.value
                         : isEmpty(condition.value)
                           ? []
                           : [condition.value as string];
-                    if (value.length) {
-                        const isMultiple = !!(field.settings as SelectSettings)?.is_multiple;
-                        recordValues[condition.field_id] = isMultiple ? [...value] : [value[0]];
+                    const settings = (field.settings || {}) as CascadeSelectSettings;
+                    const options = settings.options || [];
+                    const optionsMap = new Map(options.map((option) => [option._id, option]));
+                    const allowSelectParent = settings.allow_select_parent === true;
+                    const parentIds = new Set(
+                        options.filter((option) => option.parent_id && optionsMap.has(option.parent_id)).map((option) => option.parent_id!)
+                    );
+                    const validIds: string[] = [];
+                    const seen = new Set<string>();
+                    rawValue.forEach((item) => {
+                        if (typeof item !== 'string' || seen.has(item) || !optionsMap.has(item)) {
+                            return;
+                        }
+                        if (!allowSelectParent && parentIds.has(item)) {
+                            return;
+                        }
+                        seen.add(item);
+                        validIds.push(item);
+                    });
+                    if (validIds.length) {
+                        const isMultiple = !!settings.is_multiple;
+                        recordValues[condition.field_id] = isMultiple ? validIds : [validIds[0]];
                     }
                 }
 

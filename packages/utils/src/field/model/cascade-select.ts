@@ -29,6 +29,20 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
         return fullText;
     }
 
+    getDisplayTextMap(field: AITableField): Map<string, string> {
+        const settings = field.settings as CascadeSelectSettings | undefined;
+        const optionsMap = keyBy(settings?.options || [], '_id');
+        const showParent = settings?.show_parent === true;
+        const textMap = new Map<string, string>();
+        this.options(field).forEach((option) => {
+            const text = this.optionText(optionsMap, option._id, showParent);
+            if (text) {
+                textMap.set(option._id, text);
+            }
+        });
+        return textMap;
+    }
+
     private optionText(optionsMap: Dictionary<CascadeSelectOption>, optionId: string, showParent: boolean): string | null {
         const option = optionsMap[optionId];
         if (!option) {
@@ -108,16 +122,35 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
         if (!Array.isArray(cellValue) || !cellValue.length) {
             return [];
         }
-        const targetOptionsMap = keyBy(this.options(targetField), '_id');
-        const targetPaths = this.uniqueIdsByPath(targetField);
-        const originOptionsMap = keyBy(this.options(originField), '_id');
+        const originOptions = this.options(originField);
+        const targetOptions = this.options(targetField);
+        const targetOptionsMap = keyBy(targetOptions, '_id');
+        const originOptionsMap = keyBy(originOptions, '_id');
+        const allowSelectParent = (targetField.settings as CascadeSelectSettings | undefined)?.allow_select_parent === true;
+        const targetParentIds = this.parentOptionIds(targetOptionsMap);
+        const targetPaths = this.uniqueIdsByPath(targetField, allowSelectParent);
+        const sameField = originField._id === targetField._id;
         const resolved: string[] = [];
+        const seen = new Set<string>();
+
+        const pushId = (id: string): boolean => {
+            if (seen.has(id)) {
+                return true;
+            }
+            seen.add(id);
+            resolved.push(id);
+            return true;
+        };
+
         for (const optionId of cellValue) {
             if (typeof optionId !== 'string') {
                 continue;
             }
-            if (targetOptionsMap[optionId]) {
-                resolved.push(optionId);
+            if (sameField && targetOptionsMap[optionId]) {
+                if (!allowSelectParent && targetParentIds.has(optionId)) {
+                    return null;
+                }
+                pushId(optionId);
                 continue;
             }
             if (!originOptionsMap[optionId]) {
@@ -128,7 +161,7 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
             if (!matchedIds || matchedIds.length !== 1) {
                 return null;
             }
-            resolved.push(matchedIds[0]);
+            pushId(matchedIds[0]);
         }
         return resolved;
     }
@@ -140,11 +173,25 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
             .filter((text) => !!text);
     }
 
-    private uniqueIdsByPath(field: AITableField): Map<string, string[]> {
+    private parentOptionIds(optionsMap: Dictionary<CascadeSelectOption>): Set<string> {
+        const parentIds = new Set<string>();
+        Object.values(optionsMap).forEach((option) => {
+            if (option?.parent_id && optionsMap[option.parent_id]) {
+                parentIds.add(option.parent_id);
+            }
+        });
+        return parentIds;
+    }
+
+    private uniqueIdsByPath(field: AITableField, allowSelectParent: boolean = true): Map<string, string[]> {
         const options = this.options(field);
         const optionsMap = keyBy(options, '_id');
+        const parentIds = allowSelectParent ? null : this.parentOptionIds(optionsMap);
         const idsByPath = new Map<string, string[]>();
         options.forEach((option) => {
+            if (parentIds?.has(option._id)) {
+                return;
+            }
             const path = this.optionPath(optionsMap, option._id);
             if (!path) {
                 return;
@@ -157,13 +204,19 @@ export class CascadeSelectFieldBase extends SelectFieldBase {
     }
 
     private idsMatchingUniquePath(texts: string[], field: AITableField): string[] | null {
-        const idsByPath = this.uniqueIdsByPath(field);
+        const allowSelectParent = (field.settings as CascadeSelectSettings | undefined)?.allow_select_parent === true;
+        const idsByPath = this.uniqueIdsByPath(field, allowSelectParent);
         const matched: string[] = [];
+        const seen = new Set<string>();
         for (const text of texts) {
             const ids = idsByPath.get(text);
             if (!ids || ids.length !== 1) {
                 return null;
             }
+            if (seen.has(ids[0])) {
+                continue;
+            }
+            seen.add(ids[0]);
             matched.push(ids[0]);
         }
         return matched;

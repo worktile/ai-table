@@ -194,6 +194,68 @@ describe('CascadeSelectFieldBase 写入', () => {
         assert.deepEqual(model.toStoredValue('', target, null), []);
     });
 
+    it('跨列粘贴不直接复用同 id 节点，而是按完整路径匹配目标节点', () => {
+        const source = {
+            _id: 'source-region',
+            name: '来源地区',
+            type: AITableFieldType.cascadeSelect,
+            settings: {
+                options: [
+                    { _id: 'shared', text: '甲' },
+                    { _id: 'src-child', text: '乙', parent_id: 'shared' }
+                ]
+            } as CascadeSelectSettings
+        } as AITableField;
+        const target = field({
+            is_multiple: true,
+            allow_select_parent: true,
+            options: [
+                { _id: 'shared', text: '丙' },
+                { _id: 't-root', text: '甲' },
+                { _id: 't-child', text: '乙', parent_id: 't-root' }
+            ]
+        });
+
+        assert.deepEqual(model.toStoredValue('', target, { field: source, cellValue: ['shared'] }), ['t-root']);
+        assert.deepEqual(model.toStoredValue('', target, { field: source, cellValue: ['src-child'] }), ['t-child']);
+    });
+
+    it('多选粘贴与纯文本写入按顺序去重', () => {
+        const target = field({ is_multiple: true });
+        assert.deepEqual(model.toStoredValue('吉林/朝阳,吉林/朝阳', target, null), ['chaoyang']);
+        assert.deepEqual(stored('吉林/朝阳,吉林/朝阳', ['chaoyang', 'chaoyang'], { is_multiple: true }), ['chaoyang']);
+    });
+
+    it('未允许选择父层级时拒绝父节点，开启后允许写入父节点', () => {
+        const target = field({ is_multiple: true, allow_select_parent: false });
+        assert.equal(model.toStoredValue('吉林', target, null), null);
+        assert.equal(model.toStoredValue('', target, { field: target, cellValue: ['jilin'] }), null);
+
+        const source = {
+            _id: 'source-region',
+            name: '来源地区',
+            type: AITableFieldType.cascadeSelect,
+            settings: { options: tree } as CascadeSelectSettings
+        } as AITableField;
+        assert.equal(model.toStoredValue('', target, { field: source, cellValue: ['jilin'] }), null);
+
+        const allowParentTarget = field({ is_multiple: true, allow_select_parent: true });
+        assert.deepEqual(model.toStoredValue('吉林', allowParentTarget, null), ['jilin']);
+        assert.deepEqual(model.toStoredValue('', allowParentTarget, { field: allowParentTarget, cellValue: ['jilin'] }), ['jilin']);
+    });
+
+    it('getDisplayTextMap 按展示设置生成全部节点文本映射', () => {
+        const textMap = model.getDisplayTextMap(field({ show_parent: false }));
+        assert.equal(textMap.get('jilin'), '吉林');
+        assert.equal(textMap.get('chaoyang'), '朝阳');
+        assert.equal(textMap.has('missing'), false);
+
+        const pathMap = model.getDisplayTextMap(field({ show_parent: true }));
+        assert.equal(pathMap.get('jilin'), '吉林');
+        assert.equal(pathMap.get('chaoyang'), '吉林/朝阳');
+        assert.equal(pathMap.get('chaoyang-bj'), '北京/朝阳');
+    });
+
     it('按 aiMaxSelectOptions 校验选项总数，不截断选项', () => {
         const settings = field().settings as CascadeSelectSettings;
         const overLimit = model.validateOptions(settings, 2);

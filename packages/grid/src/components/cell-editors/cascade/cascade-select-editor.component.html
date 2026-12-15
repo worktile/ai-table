@@ -4,7 +4,7 @@
     [thyAllowClear]="true"
     [thyPlaceholder]="''"
     [thyPreset]="preset()"
-    [thyMode]="field().settings.is_multiple ? 'multiple' : ''"
+    [thyMode]="settings().is_multiple ? 'multiple' : ''"
     (ngModelChange)="onModelChange()"
     (thyOnExpandStatusChange)="onOpenChange($event)"
     thySize="lg"
@@ -25,11 +25,7 @@
             [thyLabelText]="getOptionDisplayText(item.node._id)"
         >
             <div class="ai-cascade-select-option" [style.paddingLeft.px]="(item.depth - 1) * 16">
-                <select-option
-                    [field]="field()"
-                    [displayOption]="item.node"
-                    [displayText]="getOptionDisplayText(item.node._id)"
-                ></select-option>
+                <select-option [field]="field()" [displayOption]="item.node"></select-option>
             </div>
         </thy-option>
     }

@@ -2,6 +2,7 @@ import { NgClass, NgTemplateOutlet } from '@angular/common';
 import {
     ChangeDetectionStrategy,
     Component,
+    DestroyRef,
     OnInit,
     TemplateRef,
     booleanAttribute,
@@ -13,8 +14,10 @@ import {
     signal
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ThyButton } from 'ngx-tethys/button';
 import { ThyDialog, ThyDialogSizes } from 'ngx-tethys/dialog';
+import { ThyNotifyService } from 'ngx-tethys/notify';
 import {
     ThyDropdownDirective,
     ThyDropdownMenuComponent,
@@ -37,7 +40,9 @@ import {
     AITableFieldSettings,
     AITableFieldType,
     AITableSelectOptionStyle,
+    CascadeSelectFieldBase,
     CascadeSelectSettings,
+    FieldModelBaseMap,
     IsMultiple,
     MemberSettings,
     SetFieldOptions,
@@ -130,9 +135,15 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
 
     customColor = false;
 
+    private cascadeOptionStyle: AITableSelectOptionStyle = AITableSelectOptionStyle.tag;
+
     isCascadeSelect = computed(() => this.aiEditField().type === AITableFieldType.cascadeSelect);
 
     private thyDialog = inject(ThyDialog);
+
+    private notifyService = inject(ThyNotifyService);
+
+    private destroyRef = inject(DestroyRef);
 
     private isManualInputName = signal(false);
 
@@ -149,6 +160,8 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         this.allowSelectParent = !!settings?.allow_select_parent;
         this.showParent = !!settings?.show_parent;
         this.customColor = isCascadeCustomColorEnabled(settings);
+        const optionStyle = settings?.option_style;
+        this.cascadeOptionStyle = optionStyle && optionStyle !== AITableSelectOptionStyle.text ? optionStyle : AITableSelectOptionStyle.tag;
     }
 
     checkUniqueName = (fieldName: string) => {
@@ -239,10 +252,40 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
         this.updateCascadeSelectSettings({ show_parent: this.showParent });
     }
 
-    customColorChange() {
-        this.updateCascadeSelectSettings({
-            option_style: this.customColor ? AITableSelectOptionStyle.tag : AITableSelectOptionStyle.text
-        });
+    customColorChange(enabled?: boolean) {
+        const customColor = enabled === undefined ? this.customColor : enabled;
+        this.customColor = customColor;
+        if (customColor) {
+            this.updateCascadeSelectSettings({ option_style: this.cascadeOptionStyle });
+            return;
+        }
+        const currentStyle = (this.aiEditField().settings as CascadeSelectSettings | undefined)?.option_style;
+        if (currentStyle && currentStyle !== AITableSelectOptionStyle.text) {
+            this.cascadeOptionStyle = currentStyle;
+        }
+        this.updateCascadeSelectSettings({ option_style: AITableSelectOptionStyle.text });
+    }
+
+    protected override validateBeforeSave(): boolean {
+        if (!this.isCascadeSelect()) {
+            return true;
+        }
+        const field = this.aiEditField();
+        const model = FieldModelBaseMap[AITableFieldType.cascadeSelect];
+        if (!(model instanceof CascadeSelectFieldBase)) {
+            return true;
+        }
+        const aiTable = this.aiTable();
+        const validation = model.validateOptions(field.settings as CascadeSelectSettings, aiTable.context?.maxSelectOptions());
+        if (validation.valid) {
+            return true;
+        }
+        const message = getI18nTextByKey(aiTable, AITableGridI18nKey.cascadeOptionOverLimit).replace(
+            /\{\{?\s*max\s*\}?\}/g,
+            String(validation.maxCount ?? '')
+        );
+        this.notifyService.error(message);
+        return false;
     }
 
     fieldTypeClick(e: Event) {
@@ -278,21 +321,24 @@ export class AITableFieldSetting extends AITableFieldSettingBase implements OnIn
                 aiEditField: this.aiEditField()
             }
         });
-        dialogRef.afterClosed().subscribe((settings?: CascadeSelectSettings) => {
-            if (!settings) {
-                return;
-            }
-            this.aiEditField.update((field) => ({
-                ...field,
-                settings: {
-                    ...(field.settings || {}),
-                    ...settings,
-                    allow_select_parent: this.allowSelectParent,
-                    show_parent: this.showParent
+        dialogRef
+            .afterClosed()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe((settings?: CascadeSelectSettings) => {
+                if (!settings) {
+                    return;
                 }
-            }));
-            this.editFieldProperty();
-        });
+                this.aiEditField.update((field) => ({
+                    ...field,
+                    settings: {
+                        ...(field.settings || {}),
+                        ...settings,
+                        allow_select_parent: this.allowSelectParent,
+                        show_parent: this.showParent
+                    }
+                }));
+                this.editFieldProperty();
+            });
     }
 
     i18nTexts = computed(() => {

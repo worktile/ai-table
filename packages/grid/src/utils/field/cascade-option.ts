@@ -2,6 +2,7 @@ import {
     AITableField,
     AITableFieldType,
     AITableSelectOptionStyle,
+    CascadeSelectFieldBase,
     CascadeSelectOption,
     CascadeSelectSettings,
     DEFAULT_COLORS,
@@ -101,10 +102,6 @@ export function flattenCascadeOptionTree(nodes: CascadeOptionNode[], parentId: s
     return result;
 }
 
-export function countCascadeOptions(nodes: CascadeOptionNode[]): number {
-    return nodes.reduce((total, node) => total + 1 + countCascadeOptions(node.children || []), 0);
-}
-
 export function collectCascadeOptionDisplayNodes(nodes: CascadeOptionNode[], depth: number = 1): CascadeOptionDisplayNode[] {
     const result: CascadeOptionDisplayNode[] = [];
     nodes.forEach((node) => {
@@ -125,6 +122,29 @@ export function getCascadeOptionDepth(nodes: CascadeOptionNode[], optionId: stri
         }
     }
     return 0;
+}
+
+export function getLastCascadeDescendantId(nodes: CascadeOptionNode[], optionId: string): string | null {
+    const findNode = (items: CascadeOptionNode[]): CascadeOptionNode | null => {
+        for (const item of items) {
+            if (item._id === optionId) {
+                return item;
+            }
+            const child = findNode(item.children || []);
+            if (child) {
+                return child;
+            }
+        }
+        return null;
+    };
+    let current = findNode(nodes);
+    if (!current) {
+        return null;
+    }
+    while (current.children?.length) {
+        current = current.children[current.children.length - 1];
+    }
+    return current._id;
 }
 
 export function canAddCascadeChild(nodes: CascadeOptionNode[], parentId: string): boolean {
@@ -183,37 +203,6 @@ export function addCascadeChildOption(nodes: CascadeOptionNode[], parentId: stri
     };
 
     const nextNodes = visit(nodes, 1);
-    return added ? { nodes: nextNodes, addedId: newNode._id } : null;
-}
-
-export function addCascadeSiblingOption(nodes: CascadeOptionNode[], targetId: string, text: string): CascadeOptionAddResult | null {
-    const newNode = createCascadeOptionNode(text);
-    let added = false;
-
-    const visit = (items: CascadeOptionNode[]): CascadeOptionNode[] => {
-        const targetIndex = items.findIndex((item) => item._id === targetId);
-        if (targetIndex > -1) {
-            const next = [...items];
-            next.splice(targetIndex + 1, 0, newNode);
-            added = true;
-            return next;
-        }
-        let changed = false;
-        const next = items.map((item) => {
-            const nextChildren = visit(item.children);
-            if (nextChildren !== item.children) {
-                changed = true;
-                return {
-                    ...item,
-                    children: nextChildren
-                };
-            }
-            return item;
-        });
-        return changed ? next : items;
-    };
-
-    const nextNodes = visit(nodes);
     return added ? { nodes: nextNodes, addedId: newNode._id } : null;
 }
 
@@ -307,4 +296,9 @@ export function updateCascadeOptionColor(
 
 export function getCascadeOptionDisplayText(field: AITableField, optionId: string): string {
     return FieldModelBaseMap[AITableFieldType.cascadeSelect]?.cellFullText([optionId], field)?.[0] || '';
+}
+
+export function getCascadeOptionDisplayTextMap(field: AITableField): Map<string, string> {
+    const model = FieldModelBaseMap[AITableFieldType.cascadeSelect] as CascadeSelectFieldBase | undefined;
+    return model?.getDisplayTextMap(field) || new Map();
 }

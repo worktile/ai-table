@@ -69,13 +69,13 @@ export class TableFieldMenuExample {
 
     private actions: AITableActions = {
         addField: (data: AddFieldOptions) => {
-            this.addField(data);
+            return this.addField(data);
         },
         copyRecords: (data: CopyRecordOptions) => {
             this.copyRecords(data);
         },
         setField: (field: AITableField) => {
-            this.setField(field);
+            return this.setField(field);
         },
         updateFieldValues: (data: UpdateFieldValueOptions[]) => {
             this.updateFieldValues(data);
@@ -95,7 +95,7 @@ export class TableFieldMenuExample {
     }
 
     addField(fieldOptions: AddFieldOptions) {
-        addFields(this.aiTable, fieldOptions);
+        return addFields(this.aiTable, fieldOptions);
     }
 
     copyRecord(recordOptions: CopyRecordOptions) {
@@ -111,7 +111,7 @@ export class TableFieldMenuExample {
     }
 
     setField(field: AITableField) {
-        Actions.setField(this.aiTable, field, [field._id]);
+        return Actions.setField(this.aiTable, field, [field._id]);
     }
 
     addRecord(recordOptions: AddRecordOptions) {

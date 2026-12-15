@@ -164,13 +164,18 @@ function getPasteValue(
     return { value: FieldModelMap[targetField.type].toFieldValue(plainText, targetField, originData, references), newField: null };
 }
 
+export interface AITableFieldSaveResult {
+    success: boolean;
+    error?: string;
+}
+
 export interface AITableActions {
     updateFieldValues: (data: UpdateFieldValueOptions[]) => void;
-    setField: (field: AITableField) => void;
+    setField: (field: AITableField) => AITableFieldSaveResult | void;
     setFieldStatType: (data: SetFieldStatTypeOptions) => void;
     addRecord: (data: AddRecordOptions) => void;
     copyRecords: (data: CopyRecordOptions) => void;
-    addField: (data: AddFieldOptions) => void;
+    addField: (data: AddFieldOptions) => AITableFieldSaveResult | void;
     removeRecord?: (data: IdPath) => void;
 }
 

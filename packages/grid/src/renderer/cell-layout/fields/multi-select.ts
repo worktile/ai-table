@@ -18,12 +18,21 @@ import {
 import { AITableCellItemRenderInfo, AITableCellLayout, AITableRender, AITableSelectField } from '../../../types';
 import { AITableRenderAtom, AITableRenderAtomType } from '../../../types/atom';
 import { CellBaseLayout } from '../base';
-import { getCascadeOptionDisplayText } from '../../../utils/field/cascade-option';
+import { getCascadeOptionDisplayTextMap } from '../../../utils/field/cascade-option';
 import { AITableFieldType, AITableSelectOptionStyle } from '@ai-table/utils';
 
 export class MultiSelectLayout extends CellBaseLayout {
+    private cascadeOptionDisplayTextMap?: Map<string, string>;
+
     constructor(render: AITableRender, cellLayoutOption: AITableCellLayout = {}) {
         super(render, cellLayoutOption);
+    }
+
+    private getCascadeDisplayText(optionId: string): string {
+        if (!this.cascadeOptionDisplayTextMap) {
+            this.cascadeOptionDisplayTextMap = getCascadeOptionDisplayTextMap(this.renderInfo.field);
+        }
+        return this.cascadeOptionDisplayTextMap.get(optionId) || '';
     }
 
     override get minItemWidth() {
@@ -68,10 +77,7 @@ export class MultiSelectLayout extends CellBaseLayout {
         const item = (this.field as AITableSelectField).settings.options?.find((option) => option._id === itemValue);
         const fontColor = Colors.gray700;
         const { field } = this.renderInfo;
-        const itemText =
-            field.type === AITableFieldType.cascadeSelect
-                ? getCascadeOptionDisplayText(field, itemValue)
-                : item?.text || '';
+        const itemText = field.type === AITableFieldType.cascadeSelect ? this.getCascadeDisplayText(itemValue) : item?.text || '';
         const optionStyle = (field as AITableSelectField).settings.option_style;
 
         let background = item?.bg_color ?? item?.color ?? Colors.primary;

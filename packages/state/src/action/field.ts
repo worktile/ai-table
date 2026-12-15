@@ -44,7 +44,6 @@ export function validateCascadeSelectField(
     const error = template
         .replace(/\{\{?\s*max\s*\}?\}/g, String(validation.maxCount ?? ''))
         .replace(/\{\{?\s*count\s*\}?\}/g, String(validation.count));
-    console.error(error);
     return {
         success: false,
         error,

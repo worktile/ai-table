@@ -390,7 +390,7 @@ export class DemoTableContent {
             this.updateFieldValues(data);
         },
         setField: (field: AITableField) => {
-            this.setField(field);
+            return this.setField(field);
         },
         setFieldStatType: (data: SetFieldStatTypeOptions) => {
             this.setFieldStatType(data);
@@ -402,7 +402,7 @@ export class DemoTableContent {
             this.copyRecords(data);
         },
         addField: (data: AddFieldOptions) => {
-            this.addField(data);
+            return this.addField(data);
         }
     };
 
@@ -586,12 +586,12 @@ export class DemoTableContent {
     }
 
     setField(field: AITableField) {
-        Actions.setField(this.aiTable, field, [field._id]);
+        return Actions.setField(this.aiTable, field, [field._id]);
     }
 
     addField(data: AddFieldOptions) {
         console.log('addField', data);
-        addFields(this.aiTable, data);
+        return addFields(this.aiTable, data);
     }
 
     removeRecord(data: IdPath[]) {

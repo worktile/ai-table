@@ -336,6 +336,84 @@ describe('级联筛选视图新增行预填', () => {
         ).toBeTrue();
     });
 
+    it('预填时过滤不存在的节点、不可选择的父节点并去重', () => {
+        const table = createMockTable({
+            fields: [field],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['missing', 'jilin', 'chaoyang', 'chaoyang', 123]
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(table)[field._id]).toEqual(['chaoyang']);
+
+        const noValidTable = createMockTable({
+            fields: [field],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['missing', 'jilin']
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(noValidTable)[field._id]).toEqual([]);
+
+        const allowParentField = {
+            ...field,
+            settings: {
+                ...(field.settings as CascadeSelectSettings),
+                allow_select_parent: true
+            }
+        } as AITableViewField;
+        const allowParentTable = createMockTable({
+            fields: [allowParentField],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['jilin', 'missing', 'chaoyang', 'jilin']
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(allowParentTable)[field._id]).toEqual(['jilin', 'chaoyang']);
+    });
+
+    it('单选预填取第一个有效节点', () => {
+        const singleField = createCascadeField(
+            [
+                { _id: 'jilin', text: '吉林' },
+                { _id: 'chaoyang', text: '朝阳', parent_id: 'jilin' }
+            ],
+            false
+        );
+        const table = createMockTable({
+            fields: [singleField],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: singleField._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['missing', 'jilin', 'chaoyang']
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(table)[singleField._id]).toEqual(['chaoyang']);
+    });
+
     it('或逻辑或同字段多条件时不预填', () => {
         const orTable = createMockTable({
             fields: [field],

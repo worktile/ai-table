@@ -38,11 +38,11 @@ export class CascadeSelectCellEditorComponent
     });
 
     preset = computed(() => {
-        return this.field().settings.is_multiple && this.field().settings.option_style === AITableSelectOptionStyle.tag ? 'tag' : '';
+        return this.settings().is_multiple && this.settings().option_style === AITableSelectOptionStyle.tag ? 'tag' : '';
     });
 
     get isMultiple() {
-        return !!this.field().settings.is_multiple;
+        return !!this.settings().is_multiple;
     }
 
     override ngOnInit(): void {

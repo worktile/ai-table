@@ -5,6 +5,8 @@ import {
     collectCascadeOptionDisplayNodes,
     flattenCascadeOptionTree,
     getCascadeOptionDisplayText,
+    getCascadeOptionDisplayTextMap,
+    getLastCascadeDescendantId,
     isCascadeCustomColorEnabled,
     isCascadeOptionSelectable,
     updateCascadeOptionColor
@@ -96,5 +98,26 @@ describe('cascade option parent settings', () => {
         expect(getCascadeOptionDisplayText(showParentField, 'c1')).toBe('父/子');
         expect(getCascadeOptionDisplayText(showParentField, 'p1')).toBe('父');
         expect(getCascadeOptionDisplayText(showParentField, 'missing')).toBe('');
+    });
+
+    it('新增子级输入锚点位于父节点最后一个后代之后', () => {
+        const tree = buildCascadeOptionTree((cascadeField().settings as CascadeSelectSettings).options);
+        expect(getLastCascadeDescendantId(tree, 'p1')).toBe('c1-1');
+        expect(getLastCascadeDescendantId(tree, 'p2')).toBe('p2');
+        expect(getLastCascadeDescendantId(tree, 'missing')).toBeNull();
+    });
+
+    it('展示文本映射与逐节点展示文本保持一致', () => {
+        const field = cascadeField({ show_parent: true, allow_select_parent: true });
+        const textMap = getCascadeOptionDisplayTextMap(field);
+        expect(textMap.get('p1')).toBe('父');
+        expect(textMap.get('c1')).toBe('父/子');
+        expect(textMap.get('c1-1')).toBe('父/子/子1');
+        expect(textMap.get('p2')).toBe('父2');
+        expect(textMap.has('missing')).toBe(false);
+        const tree = buildCascadeOptionTree((field.settings as CascadeSelectSettings).options);
+        collectCascadeOptionDisplayNodes(tree).forEach(({ node }) => {
+            expect(textMap.get(node._id)).toBe(getCascadeOptionDisplayText(field, node._id));
+        });
     });
 });

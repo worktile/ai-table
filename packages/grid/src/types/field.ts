@@ -3,6 +3,7 @@ import { AITable } from '../core';
 import { AITableField, AITableReferences, SelectSettings } from '@ai-table/utils';
 import { Constructor } from 'ngx-tethys/core';
 import { ThyPopoverRef } from 'ngx-tethys/popover';
+import { ThyNotifyService } from 'ngx-tethys/notify';
 
 export interface AITableFieldMenuItem {
     type: string;
@@ -13,7 +14,8 @@ export interface AITableFieldMenuItem {
         aiTable: AITable,
         field: Signal<AITableField>,
         origin?: HTMLElement | ElementRef<any>,
-        position?: { x: number; y: number }
+        position?: { x: number; y: number },
+        notifyService?: ThyNotifyService
     ) => any;
     hidden?: (aiTable: AITable, field: Signal<AITableField>) => boolean;
     disabled?: (aiTable: AITable, field: Signal<AITableField>) => boolean;
