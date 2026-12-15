@@ -86,7 +86,7 @@
                 (ngModelChange)="updateConditionValue(index, $event)"
                 thySize="lg"
             ></thy-input-number>
-        } @else if (fieldType === AITableFieldType.select) {
+        } @else if (fieldType === AITableFieldType.select || fieldType === AITableFieldType.cascadeSelect) {
             <thy-select
                 [ngModel]="condition.value"
                 [thyMode]="'multiple'"

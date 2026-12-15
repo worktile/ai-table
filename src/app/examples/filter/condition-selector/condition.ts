@@ -6,6 +6,7 @@ import {
     Id,
     AITableSelectOption,
     SelectSettings,
+    CascadeSelectSettings,
     AITableFilterLogical
 } from '@ai-table/utils';
 import { helpers } from 'ngx-tethys/util';
@@ -51,6 +52,12 @@ export const fieldOperationsMap: Partial<Record<AITableFieldType, AITableFilterO
         AITableFilterOperation.exists
     ],
     [AITableFieldType.select]: [
+        AITableFilterOperation.in,
+        AITableFilterOperation.nin,
+        AITableFilterOperation.empty,
+        AITableFilterOperation.exists
+    ],
+    [AITableFieldType.cascadeSelect]: [
         AITableFilterOperation.in,
         AITableFilterOperation.nin,
         AITableFilterOperation.empty,
@@ -139,6 +146,9 @@ export class FieldOptionsExamplePipe implements PipeTransform {
         const fieldType = fieldsMap[fieldId]?.type as AITableFieldType;
         if (fieldType === AITableFieldType.select) {
             return (fieldsMap[fieldId]?.settings as SelectSettings)?.options ?? [];
+        }
+        if (fieldType === AITableFieldType.cascadeSelect) {
+            return (fieldsMap[fieldId]?.settings as CascadeSelectSettings)?.options ?? [];
         }
         return [];
     }

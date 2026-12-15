@@ -6,13 +6,17 @@ import {
     AITableViewRecord,
     CascadeSelectOption,
     CascadeSelectSettings,
-    AITableReferences
+    AITableReferences,
+    AITableFilterLogical,
+    AITableFilterOperation
 } from '@ai-table/utils';
 import { AIViewTable } from '../types/ai-table';
 import { withState } from '../plugins/state.plugin';
 import { Actions } from './index';
 import { addFields } from '../utils/field/add-fields';
 import { updateFieldAndValues } from '../constants/field-menu-item';
+import { getDefaultRecordValues } from '../utils/record/add-records';
+import { checkConditions } from '../utils/record/filter';
 
 function createCascadeField(options: CascadeSelectOption[], isMultiple = false): AITableViewField {
     return {
@@ -30,6 +34,7 @@ function createMockTable(config: {
     fields: AITableViewField[];
     records?: AITableViewRecord[];
     maxSelectOptions?: number;
+    viewSettings?: any;
 }): AIViewTable {
     const fields = signal(config.fields);
     const records = signal(config.records || []);
@@ -39,7 +44,7 @@ function createMockTable(config: {
             name: '表格视图',
             type: 'grid',
             positions: {},
-            settings: {}
+            settings: config.viewSettings || {}
         } as any
     ]);
     const activeViewId = signal('view-1');
@@ -57,9 +62,17 @@ function createMockTable(config: {
         });
         return map;
     });
+    const viewsMap = computed(() => {
+        const map: Record<string, any> = {};
+        views().forEach((view: any) => {
+            map[view._id] = view;
+        });
+        return map;
+    });
     const context = {
         maxSelectOptions: signal(config.maxSelectOptions),
-        maxFields: signal(undefined)
+        maxFields: signal(undefined),
+        aiFieldConfig: () => ({})
     } as any;
     const table = {
         fields,
@@ -68,6 +81,7 @@ function createMockTable(config: {
         activeViewId,
         fieldsMap,
         recordsMap,
+        viewsMap,
         context,
         onChange: jasmine.createSpy('onChange')
     } as unknown as AIViewTable;
@@ -185,5 +199,177 @@ describe('级联列保存校验', () => {
         expect(table.fields()[0].type).toBe(AITableFieldType.select);
         expect(table.records()[0].values[selectField._id]).toEqual(['opt-1']);
         expect(table.actions.length).toBe(0);
+    });
+});
+
+describe('级联列属性转换与单多选切换', () => {
+    const cascadeOptions: CascadeSelectOption[] = [
+        { _id: 'jilin', text: '吉林' },
+        { _id: 'chaoyang', text: '朝阳', parent_id: 'jilin' },
+        { _id: 'beijing', text: '北京' },
+        { _id: 'chaoyang-bj', text: '朝阳', parent_id: 'beijing' }
+    ];
+
+    function createRecord(values: Record<string, any>): AITableViewRecord {
+        return {
+            _id: 'record-1',
+            short_id: '1',
+            values,
+            positions: { 'view-1': 0 }
+        } as unknown as AITableViewRecord;
+    }
+
+    function boundActions(table: AIViewTable) {
+        return {
+            ...Actions,
+            updateFieldValues: (options: any) => Actions.updateFieldValues(table, options)
+        } as any;
+    }
+
+    it('多选列表按展示文本转为单选/多选普通列', () => {
+        const originField = createCascadeField(cascadeOptions, true);
+        originField.settings = { ...(originField.settings as CascadeSelectSettings), show_parent: true };
+        const record = createRecord({ [originField._id]: ['chaoyang-bj', 'chaoyang'] });
+        const table = createMockTable({ fields: [originField], records: [record] });
+
+        const targetSelect = {
+            _id: originField._id,
+            name: '地区',
+            type: AITableFieldType.select,
+            settings: {
+                is_multiple: true,
+                options: [
+                    { _id: 'opt-jl-cy', text: '吉林/朝阳' },
+                    { _id: 'opt-bj-cy', text: '北京/朝阳' }
+                ]
+            }
+        } as AITableViewField;
+
+        const result = updateFieldAndValues(table, {} as AITableReferences, boundActions(table), {
+            field: targetSelect,
+            path: [targetSelect._id]
+        });
+
+        expect(result?.success).toBeTrue();
+        expect(table.fields()[0].type).toBe(AITableFieldType.select);
+        expect(table.records()[0].values[originField._id]).toEqual(['opt-bj-cy', 'opt-jl-cy']);
+    });
+
+    it('多选切单选时保留选项树并从选中顺序中取第一个有效节点 id', () => {
+        const originField = createCascadeField(cascadeOptions, true);
+        const record = createRecord({ [originField._id]: ['missing', 'chaoyang-bj', 'chaoyang'] });
+        const table = createMockTable({ fields: [originField], records: [record] });
+        const targetSingle = createCascadeField(cascadeOptions, false);
+
+        const result = updateFieldAndValues(table, {} as AITableReferences, boundActions(table), {
+            field: targetSingle,
+            path: [targetSingle._id]
+        });
+
+        expect(result?.success).toBeTrue();
+        expect((table.fields()[0].settings as CascadeSelectSettings).is_multiple).toBeFalse();
+        expect((table.fields()[0].settings as CascadeSelectSettings).options).toEqual(cascadeOptions);
+        expect(table.records()[0].values[originField._id]).toEqual(['chaoyang-bj']);
+    });
+
+    it('单选切多选时保留原选项树和节点 id', () => {
+        const originField = createCascadeField(cascadeOptions, false);
+        const record = createRecord({ [originField._id]: ['chaoyang'] });
+        const table = createMockTable({ fields: [originField], records: [record] });
+        const targetMulti = createCascadeField(cascadeOptions, true);
+
+        const result = updateFieldAndValues(table, {} as AITableReferences, boundActions(table), {
+            field: targetMulti,
+            path: [targetMulti._id]
+        });
+
+        expect(result?.success).toBeTrue();
+        expect((table.fields()[0].settings as CascadeSelectSettings).is_multiple).toBeTrue();
+        expect((table.fields()[0].settings as CascadeSelectSettings).options).toEqual(cascadeOptions);
+        expect(table.records()[0].values[originField._id]).toEqual(['chaoyang']);
+    });
+});
+
+describe('级联筛选视图新增行预填', () => {
+    const field = createCascadeField(
+        [
+            { _id: 'jilin', text: '吉林' },
+            { _id: 'chaoyang', text: '朝阳', parent_id: 'jilin' }
+        ],
+        true
+    );
+
+    it('且逻辑下单一属于指定节点条件时预填筛选节点 id', () => {
+        const table = createMockTable({
+            fields: [field],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['chaoyang']
+                    }
+                ]
+            }
+        });
+
+        const values = getDefaultRecordValues(table);
+        expect(values[field._id]).toEqual(['chaoyang']);
+        const record = {
+            _id: 'new-record',
+            short_id: '',
+            values,
+            positions: {}
+        } as unknown as AITableViewRecord;
+        expect(
+            checkConditions(table, table.fields() as AITableViewField[], record, {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['chaoyang']
+                    }
+                ]
+            })
+        ).toBeTrue();
+    });
+
+    it('或逻辑或同字段多条件时不预填', () => {
+        const orTable = createMockTable({
+            fields: [field],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.or,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['chaoyang']
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(orTable)[field._id]).toEqual([]);
+
+        const multiConditionTable = createMockTable({
+            fields: [field],
+            viewSettings: {
+                condition_logical: AITableFilterLogical.and,
+                conditions: [
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.in,
+                        value: ['chaoyang']
+                    },
+                    {
+                        field_id: field._id,
+                        operation: AITableFilterOperation.exists,
+                        value: null
+                    }
+                ]
+            }
+        });
+        expect(getDefaultRecordValues(multiConditionTable)[field._id]).toEqual([]);
     });
 });

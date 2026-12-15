@@ -135,6 +135,21 @@ export function getDefaultRecordDataByFilter(
                     recordValues[condition.field_id] = condition.value;
                 }
 
+                if (
+                    field?.type === AITableFieldType.cascadeSelect &&
+                    [AITableFilterOperation.eq, AITableFilterOperation.in].includes(condition.operation)
+                ) {
+                    const value = Array.isArray(condition.value)
+                        ? condition.value
+                        : isEmpty(condition.value)
+                          ? []
+                          : [condition.value as string];
+                    if (value.length) {
+                        const isMultiple = !!(field.settings as SelectSettings)?.is_multiple;
+                        recordValues[condition.field_id] = isMultiple ? [...value] : [value[0]];
+                    }
+                }
+
                 if (field?.type === AITableFieldType.date && condition.operation === AITableFilterOperation.eq) {
                     recordValues[condition.field_id] = {
                         timestamp: condition.value

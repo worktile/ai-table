@@ -139,6 +139,61 @@ describe('CascadeSelectFieldBase 写入', () => {
         assert.deepEqual(model.toStoredValue('吉林/朝阳', field({ is_multiple: false }), null), ['chaoyang']);
     });
 
+    it('跨列粘贴按完整路径唯一匹配目标节点 id', () => {
+        const source = {
+            _id: 'source-region',
+            name: '来源地区',
+            type: AITableFieldType.cascadeSelect,
+            settings: {
+                options: [
+                    { _id: 'src-jilin', text: '吉林' },
+                    { _id: 'src-chaoyang-jl', text: '朝阳', parent_id: 'src-jilin' },
+                    { _id: 'src-beijing', text: '北京' },
+                    { _id: 'src-chaoyang-bj', text: '朝阳', parent_id: 'src-beijing' },
+                    { _id: 'src-dup-a', text: '重复' },
+                    { _id: 'src-dup-b', text: '重复' }
+                ]
+            } as CascadeSelectSettings
+        } as AITableField;
+        const target = field({ is_multiple: true });
+        const resolve = (value: FieldValue, targetField = target) =>
+            model.toStoredValue('', targetField, { field: source, cellValue: value });
+
+        assert.deepEqual(resolve(['src-chaoyang-jl', 'src-chaoyang-bj']), ['chaoyang', 'chaoyang-bj']);
+        assert.deepEqual(resolve(['src-chaoyang-jl']), ['chaoyang']);
+        assert.deepEqual(resolve(['src-chaoyang-jl'], field({ is_multiple: false })), ['chaoyang']);
+        assert.equal(resolve(['src-dup-a']), null);
+        assert.deepEqual(resolve([]), []);
+        assert.deepEqual(resolve(null), []);
+
+        const ambiguousTarget = field({
+            is_multiple: true,
+            options: [
+                { _id: 'p', text: '父' },
+                { _id: 'c1', text: '子', parent_id: 'p' },
+                { _id: 'c2', text: '子', parent_id: 'p' }
+            ]
+        });
+        const ambiguousSource = {
+            _id: 'ambiguous-source',
+            name: '来源',
+            type: AITableFieldType.cascadeSelect,
+            settings: {
+                options: [
+                    { _id: 'sp', text: '父' },
+                    { _id: 'sc', text: '子', parent_id: 'sp' }
+                ]
+            } as CascadeSelectSettings
+        } as AITableField;
+        assert.equal(model.toStoredValue('', ambiguousTarget, { field: ambiguousSource, cellValue: ['sc'] }), null);
+    });
+
+    it('纯文本包含无法唯一匹配的路径时跳过整格', () => {
+        const target = field({ is_multiple: true });
+        assert.equal(model.toStoredValue('吉林/朝阳,不存在', target, null), null);
+        assert.deepEqual(model.toStoredValue('', target, null), []);
+    });
+
     it('按 aiMaxSelectOptions 校验选项总数，不截断选项', () => {
         const settings = field().settings as CascadeSelectSettings;
         const overLimit = model.validateOptions(settings, 2);
