@@ -12,10 +12,16 @@ on:
         types:
             - completed
     status: {}
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Existing stable release tag to publish (for example, 0.7.4)'
+                required: true
+                type: string
 
 jobs:
     autoApprove:
-        if: startsWith(github.head_ref, 'release-auto-')
+        if: startsWith(github.head_ref, 'release-auto-') && github.event.pull_request.head.repo.full_name == github.repository
         runs-on: ubuntu-latest
         permissions:
             pull-requests: write
@@ -27,16 +33,20 @@ jobs:
         if: startsWith(github.head_ref, 'release-auto-')
         needs: [autoApprove]
         runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            id-token: write
         steps:
             - name: Checkout
               uses: actions/checkout@v4
               with:
                   ref: ${{ github.head_ref }}
             - name: Setup Node.js
-              uses: actions/setup-node@v1
+              uses: actions/setup-node@v6
               with:
-                  node-version: 22
+                  node-version: 24
                   registry-url: 'https://registry.npmjs.org'
+                  package-manager-cache: false
             - name: Install dependencies
               run: npm ci --force
             - name: Publish
@@ -44,23 +54,55 @@ jobs:
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  npm run pub
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_AI_TABLE }}
+                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub
             - name: Publish-next
               if: startsWith(github.head_ref, 'release-auto-next-v')
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  npm run pub-next
-              env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN_AI_TABLE }}
-            - name: Read package.json
-              id: read-version
-              uses: notiz-dev/github-action-json-property@release
+                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub-next
+    publishExistingRelease:
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            id-token: write
+        env:
+            RELEASE_VERSION: ${{ inputs.version }}
+        steps:
+            - name: Validate release tag
+              shell: bash
+              run: |
+                  if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                      echo 'Enter a stable release tag such as 0.7.4.' >&2
+                      exit 1
+                  fi
+            - name: Checkout publishing scripts
+              uses: actions/checkout@v4
               with:
-                  path: 'package.json'
-                  prop_path: 'version'
+                  persist-credentials: false
+            - name: Checkout release source
+              uses: actions/checkout@v4
+              with:
+                  ref: refs/tags/${{ inputs.version }}
+                  path: release-source
+                  persist-credentials: false
+            - name: Setup Node.js
+              uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  registry-url: 'https://registry.npmjs.org'
+                  package-manager-cache: false
+            - name: Build release packages
+              working-directory: release-source
+              run: |
+                  node -e 'const { version } = require("./package.json"); if (version !== process.env.RELEASE_VERSION) throw new Error(`Tag version does not match package.json: ${version}`)'
+                  npm ci --force
+                  npm run build
+            - name: Publish missing versions
+              env:
+                  PUBLISH_DIST_DIR: release-source/dist
+              run: PUBLISH_NPM_CLI="$(command -v npm)" release-source/node_modules/.bin/tsx scripts/npm-publish.ts --resume
     autoMerge:
         if: startsWith(github.head_ref, 'release-auto-')
         needs: [publish]
