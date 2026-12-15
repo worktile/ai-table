@@ -1,20 +1,59 @@
-import * as path from 'path';
-import * as fs from 'fs';
-import * as shell from 'shelljs';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
-const packagesPath = path.resolve(__dirname, '../dist');
-const packages = fs.readdirSync(packagesPath).filter((name) => fs.statSync(path.resolve(packagesPath, name)).isDirectory());
+const packagesPath = resolve(process.env.PUBLISH_DIST_DIR ?? resolve(__dirname, '../dist'));
+const { repository } = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+const args = process.argv.slice(2);
+const publishArgs = ['publish', '--access=public'];
+// CI supplies the setup-node CLI because npm scripts can pick up the workspace's older npm.
+const npmCli = process.env.PUBLISH_NPM_CLI ?? process.env.npm_execpath;
+if (args.includes('--next')) {
+    publishArgs.push('--tag', 'next');
+}
 
 async function publish() {
-    let publishTag = '';
-    if (process.argv[2] === '--next') {
-        publishTag = '--tag next';
+    const packages = readdirSync(packagesPath, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+    if (packages.length === 0) {
+        throw new Error(`No packages to publish in ${packagesPath}`);
     }
+
     for (const pkg of packages) {
-        console.log(`@ai-table/${pkg} publishing ...`);
-        shell.exec(`cd dist/${pkg} && npm publish --access=public ${publishTag}`);
-        console.log(`@ai-table/${pkg} published.`);
+        const cwd = resolve(packagesPath, pkg.name);
+        const manifestPath = resolve(cwd, 'package.json');
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+        const version = `${manifest.name}@${manifest.version}`;
+        if (args.includes('--resume')) {
+            const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(manifest.name)}/${manifest.version}`);
+            if (response.ok) {
+                console.log(`${version} already published.`);
+                continue;
+            }
+            if (response.status !== 404) {
+                throw new Error(`Could not check ${version} on npm: HTTP ${response.status}`);
+            }
+        }
+
+        if (!manifest.repository) {
+            manifest.repository = repository;
+            writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+        }
+
+        console.log(`${version} publishing ...`);
+        const result = npmCli
+            ? spawnSync(process.execPath, [npmCli, ...publishArgs], { cwd, stdio: 'inherit' })
+            : spawnSync('npm', publishArgs, { cwd, stdio: 'inherit' });
+        if (result.error) {
+            throw result.error;
+        }
+        if (result.status !== 0) {
+            throw new Error(`Publishing ${version} failed: ${result.signal ?? `exit code ${result.status}`}`);
+        }
+        console.log(`${version} published.`);
     }
 }
 
-publish();
+publish().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+});

@@ -16,6 +16,7 @@ import { ThyTooltipDirective } from 'ngx-tethys/tooltip';
 import { SelectOptionComponent } from './components';
 import { AITableField } from '@ai-table/utils';
 import { AITableGridBase } from './grid-base.component';
+import { getEventTargetRect } from './utils';
 import { IsSelectRecordPipe, MemberSettingPipe, SelectOptionPipe, SelectOptionsPipe, SelectSettingPipe, UserPipe } from './pipes/grid.pipe';
 import { AITableGridEventService } from './services/event.service';
 import { AITableGridFieldService } from './services/field.service';
@@ -72,8 +73,7 @@ export class AITableDomGrid extends AITableGridBase implements OnInit {
     openFieldDescription(e: Event, field: AITableField, fieldAction: HTMLElement) {
         e.preventDefault();
         e.stopPropagation();
-        const target = (e.currentTarget as HTMLElement) || (e.target as HTMLElement);
-        const rect = target.getBoundingClientRect();
+        const rect = getEventTargetRect(e);
         this.openEditFieldDescription(field, fieldAction, { x: rect.left, y: rect.bottom });
     }
 }

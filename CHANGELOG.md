@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.4](https://github.com/worktile/ai-table/compare/0.7.3...0.7.4) (2026-12-14)
+
+
+### Features
+
+* #WIK-20246 增加级联字段类型与路径文本 ([#902](https://github.com/worktile/ai-table/issues/902)) ([b55aeaa](https://github.com/worktile/ai-table/commit/b55aeaa784f5ee932b866f5546be3a94112df480)), closes [#WIK-20246](https://github.com/worktile/ai-table/issues/WIK-20246) [#WIK-20246](https://github.com/worktile/ai-table/issues/WIK-20246) [#WIK-20246](https://github.com/worktile/ai-table/issues/WIK-20246)
+
+
+
 ## [0.7.3](https://github.com/worktile/ai-table/compare/0.7.2...0.7.3) (2026-12-10)
 
 

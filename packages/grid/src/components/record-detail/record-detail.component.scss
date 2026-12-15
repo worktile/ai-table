@@ -71,7 +71,8 @@
             }
         }
 
-        &:hover {
+        &:hover,
+        &.description-open {
             .field-action {
                 display: block;
             }
@@ -79,6 +80,36 @@
 
         .cell-header {
             height: 22px;
+
+            .cell-label {
+                min-width: 0;
+                flex: 1;
+                overflow: hidden;
+            }
+
+            .field-name {
+                flex: 0 1 auto;
+                width: auto;
+                max-width: 100%;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .field-description {
+                flex-shrink: 0;
+                cursor: default;
+
+                &.editable {
+                    cursor: pointer;
+
+                    &:hover,
+                    &.active {
+                        color: variables.$primary !important;
+                    }
+                }
+            }
         }
 
         .dynamic-cell-editor {
