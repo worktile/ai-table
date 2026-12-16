@@ -1,6 +1,6 @@
 import { customAlphabet } from 'nanoid';
 import { isNumber, isString, includes, values } from 'lodash';
-import { isUndefinedOrNull } from '@ai-table/utils';
+import { isUndefinedOrNull } from './is';
 
 export enum AlphabetType {
     url = 1,
