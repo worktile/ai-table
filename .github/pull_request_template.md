@@ -1,15 +1,11 @@
-## Summary
+## 改动说明
 
-<!-- List each meaningful change and briefly explain why it was made. -->
+<!-- 逐项说明改了什么、为什么改、有什么影响。 -->
 
-## Impact
+## 验证
 
-<!-- Briefly describe the effect on users, contributors, or application behavior. -->
+<!-- 填写验证结果。未验证请说明原因。 -->
 
-## Verification
+## AI 来源
 
-<!-- List the checks you ran and their results. If you skipped verification, give the reason. -->
-
-## AI Assistance
-
-<!-- List each AI tool and its exact model identifier and version if it helped write the changes or this description. Write None if no AI was used. -->
+<!-- 改动或 PR 描述使用了 AI 时，填写工具、模型和确切版本。未使用则填写「未使用」。 -->
