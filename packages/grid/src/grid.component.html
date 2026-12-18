@@ -15,12 +15,12 @@
             (koTouchend)="stageTouchend($event)"
         >
             <div
-                #fieldHeadTooltipHost
-                class="ai-table-field-head-tooltip-host"
-                [style.left.px]="fieldHeadTooltipRect()?.left || 0"
-                [style.top.px]="fieldHeadTooltipRect()?.top || 0"
-                [style.width.px]="fieldHeadTooltipRect()?.width || 0"
-                [style.height.px]="fieldHeadTooltipRect()?.height || 0"
+                #tooltipHost
+                class="ai-table-tooltip-host"
+                [style.left.px]="tooltipRect()?.left || 0"
+                [style.top.px]="tooltipRect()?.top || 0"
+                [style.width.px]="tooltipRect()?.width || 0"
+                [style.height.px]="tooltipRect()?.height || 0"
             ></div>
             @if (domToolTips().length > 0) {
                 <div

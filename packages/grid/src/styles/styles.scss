@@ -182,7 +182,7 @@
         }
     }
 
-    .ai-table-field-head-tooltip-host {
+    .ai-table-tooltip-host {
         position: absolute;
         pointer-events: none;
         z-index: 1;
@@ -279,11 +279,5 @@
         .ai-table-scroll-bar-inner {
             height: 1px;
         }
-    }
-}
-
-.thy-tooltip.ai-table-field-description-tooltip {
-    .thy-tooltip-content {
-        white-space: pre-wrap;
     }
 }

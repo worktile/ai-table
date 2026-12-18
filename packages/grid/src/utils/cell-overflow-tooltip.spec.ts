@@ -1,0 +1,420 @@
+import { signal } from '@angular/core';
+import { AITableField, AITableFieldType, AITableSelectOptionStyle } from '@ai-table/utils';
+import { DEFAULT_FONT_SIZE } from '../constants';
+import { AITableRowType } from '../types';
+import { isCellTextOverflow, resolveCellOverflowTooltip } from './cell-overflow-tooltip';
+import { TextMeasure } from './text-measure';
+
+describe('isCellTextOverflow', () => {
+    const textMeasure = TextMeasure();
+
+    beforeEach(() => {
+        textMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
+    });
+
+    it('should return false for empty text', () => {
+        expect(isCellTextOverflow(textMeasure, '', 100, 1)).toBe(false);
+    });
+
+    it('should return false when single-line text fits', () => {
+        expect(isCellTextOverflow(textMeasure, '短文本', 200, 1)).toBe(false);
+    });
+
+    it('should return true when single-line text exceeds max width', () => {
+        const longText = '这是一段明显超过单元格宽度的很长很长很长的文本内容用于测试溢出';
+        expect(isCellTextOverflow(textMeasure, longText, 40, 1)).toBe(true);
+    });
+
+    it('should respect maxRow when measuring multi-line overflow', () => {
+        const longText = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        expect(isCellTextOverflow(textMeasure, longText, 60, 1)).toBe(true);
+        // 行数足够时不应判定为溢出
+        expect(isCellTextOverflow(textMeasure, longText, 60, 20)).toBe(false);
+    });
+});
+
+describe('resolveCellOverflowTooltip select fields', () => {
+    const longOptionText = '这是一段会被省略号截断的很长很长很长的选项文案内容';
+    const shortOptionText = '短';
+    const textMeasure = TextMeasure();
+
+    function createSelectFixture(options: {
+        isMultiple: boolean;
+        columnWidth: number;
+        cellValue: string[];
+        optionTexts?: Record<string, string>;
+    }) {
+        const fieldId = 'field-select';
+        const recordId = 'record-1';
+        const field = {
+            _id: fieldId,
+            name: '选择',
+            type: AITableFieldType.select,
+            settings: {
+                is_multiple: options.isMultiple,
+                option_style: AITableSelectOptionStyle.text,
+                options: [
+                    { _id: 'opt-long', text: options.optionTexts?.['opt-long'] ?? longOptionText },
+                    { _id: 'opt-short', text: options.optionTexts?.['opt-short'] ?? shortOptionText }
+                ]
+            }
+        } as AITableField;
+
+        const records = signal([
+            {
+                _id: recordId,
+                values: {
+                    [fieldId]: options.cellValue
+                }
+            }
+        ]);
+        const fields = signal([field]);
+
+        const aiTable: any = {
+            records,
+            fields,
+            fieldsMap: () => ({ [fieldId]: field }),
+            recordsMap: () => ({
+                [recordId]: records()[0]
+            }),
+            editingCell: () => ({ path: null }),
+            expendCell: () => ({ path: null }),
+            selection: () => ({
+                selectedFields: new Set()
+            }),
+            context: {
+                references: () => ({}),
+                visibleColumnsIndexMap: () => new Map([[fieldId, 0]]),
+                visibleRowsIndexMap: () => new Map([[recordId, 0]]),
+                linearRows: () => [{ _id: recordId, type: AITableRowType.record, depth: 0 }]
+            }
+        };
+
+        const coordinate: any = {
+            columnCount: 1,
+            rowHeight: 44,
+            getColumnWidth: () => options.columnWidth,
+            getColumnOffset: () => 0,
+            getRowOffset: () => 0
+        };
+
+        return { aiTable, coordinate, fieldId, recordId };
+    }
+
+    it('单选：文案被截断时返回完整选项文案', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createSelectFixture({
+            isMultiple: false,
+            columnWidth: 60,
+            cellValue: ['opt-long']
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 20
+        });
+
+        expect(result?.content).toBe(longOptionText);
+        expect(result?.keySuffix).toBe('opt-long');
+        expect(result?.anchor).toBeTruthy();
+    });
+
+    it('单选：文案未截断时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createSelectFixture({
+            isMultiple: false,
+            columnWidth: 400,
+            cellValue: ['opt-short']
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 20
+        });
+
+        expect(result).toBeNull();
+    });
+
+    it('多选：命中被截断选项时返回完整文案', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createSelectFixture({
+            isMultiple: true,
+            columnWidth: 80,
+            cellValue: ['opt-long']
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 12
+        });
+
+        expect(result?.content).toBe(longOptionText);
+        expect(result?.keySuffix).toBe('opt-long');
+    });
+
+    it('多选：未命中选项区域时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createSelectFixture({
+            isMultiple: true,
+            columnWidth: 80,
+            cellValue: ['opt-long']
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 200
+        });
+
+        expect(result).toBeNull();
+    });
+});
+
+describe('resolveCellOverflowTooltip member fields', () => {
+    const longDisplayName = '这是一段会被省略号截断的很长很长很长的成员姓名';
+    const textMeasure = TextMeasure();
+
+    function createMemberFixture(options: {
+        fieldType: AITableFieldType.member | AITableFieldType.createdBy | AITableFieldType.updatedBy;
+        columnWidth: number;
+        isMultiple?: boolean;
+        displayName?: string;
+    }) {
+        const fieldId = 'field-member';
+        const recordId = 'record-1';
+        const memberId = 'user-1';
+        const field = {
+            _id: fieldId,
+            name: '成员',
+            type: options.fieldType,
+            settings: {
+                is_multiple: !!options.isMultiple
+            }
+        } as AITableField;
+
+        const record: any = {
+            _id: recordId,
+            values: {
+                [fieldId]: [memberId]
+            },
+            created_by: memberId,
+            updated_by: memberId
+        };
+
+        const records = signal([record]);
+        const fields = signal([field]);
+
+        const aiTable: any = {
+            records,
+            fields,
+            fieldsMap: () => ({ [fieldId]: field }),
+            recordsMap: () => ({ [recordId]: record }),
+            editingCell: () => ({ path: null }),
+            expendCell: () => ({ path: null }),
+            selection: () => ({
+                selectedFields: new Set()
+            }),
+            context: {
+                references: () => ({
+                    members: {
+                        [memberId]: {
+                            uid: memberId,
+                            display_name: options.displayName ?? longDisplayName
+                        }
+                    }
+                }),
+                visibleColumnsIndexMap: () => new Map([[fieldId, 0]]),
+                visibleRowsIndexMap: () => new Map([[recordId, 0]]),
+                linearRows: () => [{ _id: recordId, type: AITableRowType.record, depth: 0 }]
+            }
+        };
+
+        const coordinate: any = {
+            columnCount: 1,
+            rowHeight: 44,
+            getColumnWidth: () => options.columnWidth,
+            getColumnOffset: () => 0,
+            getRowOffset: () => 0
+        };
+
+        return { aiTable, coordinate, fieldId, recordId, memberId };
+    }
+
+    it('创建人：姓名被截断时返回完整姓名', () => {
+        const { aiTable, coordinate, fieldId, recordId, memberId } = createMemberFixture({
+            fieldType: AITableFieldType.createdBy,
+            columnWidth: 100
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 20
+        });
+
+        expect(result?.content).toBe(longDisplayName);
+        expect(result?.keySuffix).toBe(memberId);
+        expect(result?.anchor).toBeTruthy();
+    });
+
+    it('创建人：姓名未截断时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createMemberFixture({
+            fieldType: AITableFieldType.createdBy,
+            columnWidth: 400,
+            displayName: '短名'
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 20
+        });
+
+        expect(result).toBeNull();
+    });
+
+    it('多成员：仅头像无文案时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createMemberFixture({
+            fieldType: AITableFieldType.member,
+            columnWidth: 60,
+            isMultiple: true
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure,
+            offsetLeft: 20,
+            offsetTop: 20
+        });
+
+        expect(result).toBeNull();
+    });
+});
+
+describe('resolveCellOverflowTooltip date fields', () => {
+    const longDateText = '2024-12-15 12:00:00 这是一段很长的日期展示文案用于溢出';
+    const textMeasure = TextMeasure();
+
+    function createDateFixture(options: {
+        fieldType: AITableFieldType.date | AITableFieldType.createdAt | AITableFieldType.updatedAt;
+        columnWidth: number;
+        displayText: string;
+    }) {
+        const fieldId = 'field-date';
+        const recordId = 'record-1';
+        const field = {
+            _id: fieldId,
+            name: '日期',
+            type: options.fieldType,
+            settings: {}
+        } as AITableField;
+
+        const timestamp = 1734192000;
+        const record: any = {
+            _id: recordId,
+            values: {
+                [fieldId]: { timestamp }
+            },
+            created_at: timestamp,
+            updated_at: timestamp
+        };
+
+        const aiTable: any = {
+            records: signal([record]),
+            fields: signal([field]),
+            fieldsMap: () => ({ [fieldId]: field }),
+            recordsMap: () => ({ [recordId]: record }),
+            editingCell: () => ({ path: null }),
+            expendCell: () => ({ path: null }),
+            selection: () => ({
+                selectedFields: new Set()
+            }),
+            context: {
+                references: () => ({}),
+                aiFieldConfig: () => ({
+                    fieldRenderers: {
+                        [options.fieldType]: {
+                            toText: () => options.displayText
+                        }
+                    }
+                }),
+                visibleColumnsIndexMap: () => new Map([[fieldId, 0]]),
+                visibleRowsIndexMap: () => new Map([[recordId, 0]]),
+                linearRows: () => [{ _id: recordId, type: AITableRowType.record, depth: 0 }]
+            }
+        };
+
+        const coordinate: any = {
+            columnCount: 1,
+            rowHeight: 44,
+            getColumnWidth: () => options.columnWidth,
+            getColumnOffset: () => 0,
+            getRowOffset: () => 0
+        };
+
+        return { aiTable, coordinate, fieldId, recordId };
+    }
+
+    it('createdAt：展示文案被截断时返回完整内容', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createDateFixture({
+            fieldType: AITableFieldType.createdAt,
+            columnWidth: 80,
+            displayText: longDateText
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result?.content).toBe(longDateText);
+        expect(result?.anchor).toBeUndefined();
+    });
+
+    it('updatedAt：展示文案未截断时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createDateFixture({
+            fieldType: AITableFieldType.updatedAt,
+            columnWidth: 400,
+            displayText: '2024-12-15'
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result).toBeNull();
+    });
+});

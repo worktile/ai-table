@@ -93,8 +93,10 @@ import {
     setActiveCell,
     setSelection,
     setExpandCellInfo,
-    TextMeasure
+    TextMeasure,
+    resolveCellOverflowTooltip
 } from './utils';
+import type { CellOverflowTooltipResult } from './utils';
 import { getMousePosition } from './utils/position';
 import { AITableDragComponent } from './components/drag/drag.component';
 import { buildClipboardData, writeToClipboard, writeToAITable, AITableActions } from './utils/clipboard';
@@ -192,15 +194,15 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private activeFieldPopoverRef: ThyPopoverRef<unknown> | null = null;
 
-    private fieldHeadTooltipRef: ThyTooltipRef | null = null;
+    private tooltipRef: ThyTooltipRef | null = null;
 
-    private fieldHeadTooltipFieldId: string | null = null;
+    private tooltipKey: string | null = null;
 
-    private fieldHeadTooltipContent: string | null = null;
+    private tooltipContent: string | null = null;
 
-    private fieldHeadTooltipTargetName: string | null = null;
+    private tooltipTargetName: string | null = null;
 
-    private fieldHeadTextMeasure = TextMeasure();
+    private tooltipTextMeasure = TextMeasure();
 
     timer!: number | null;
 
@@ -208,9 +210,9 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     fieldHeadHeight = AI_TABLE_FIELD_HEAD_HEIGHT;
 
-    fieldHeadTooltipHost = viewChild<ElementRef<HTMLElement>>('fieldHeadTooltipHost');
+    tooltipHost = viewChild<ElementRef<HTMLElement>>('tooltipHost');
 
-    fieldHeadTooltipRect = signal<{ left: number; top: number; width: number; height: number } | null>(null);
+    tooltipRect = signal<{ left: number; top: number; width: number; height: number } | null>(null);
 
     containerRect = signal({ width: 0, height: 0 });
 
@@ -483,7 +485,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     }
 
     ngOnDestroy(): void {
-        this.hideFieldHeadTooltip();
+        this.hideTooltip();
         this.recordDetailService.close();
         this.resizeObserver?.disconnect();
         console.log('ngOnDestroy');
@@ -614,7 +616,10 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             handleMouseStyle(curMousePosition.realTargetName, curMousePosition.areaType, this.containerElement(), this.aiReadonly(), {
                 canEditFieldDescription
             });
-            this.updateFieldHeadTooltip(e, curMousePosition.realTargetName);
+            this.updateTooltip(e, curMousePosition.realTargetName, {
+                offsetLeft: curMousePosition.offsetLeft,
+                offsetTop: curMousePosition.offsetTop
+            });
             if (curMousePosition.areaType !== AITableAreaType.none) {
                 context!.setPointPosition(curMousePosition);
             } else {
@@ -672,14 +677,14 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             case AI_TABLE_FIELD_HEAD:
                 mouseEvent.preventDefault();
                 if (!fieldId) return;
-                this.hideFieldHeadTooltip();
+                this.hideTooltip();
                 selectField(this.aiTable, fieldId);
                 this.handleFieldDragStart();
                 return;
             case AI_TABLE_FIELD_HEAD_OPACITY_LINE:
                 mouseEvent.preventDefault();
                 if (!fieldId) return;
-                this.hideFieldHeadTooltip();
+                this.hideTooltip();
                 this.handleFieldWidthDragStart(fieldId);
                 return;
             case AI_TABLE_CELL:
@@ -769,7 +774,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         if (!this.isDragSelectionAutoScrolling) {
             this.updateDragSelectState(false, null);
         }
-        this.hideFieldHeadTooltip();
+        this.hideTooltip();
         if (this.timer) {
             cancelAnimationFrame(this.timer);
         }
@@ -947,7 +952,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                 const _targetName = e.event.target.name();
                 const { fieldId } = getDetailByTargetName(_targetName);
                 if (fieldId) {
-                    this.hideFieldHeadTooltip();
+                    this.hideTooltip();
                     const moreRect = e.event.target.getClientRect();
                     const fieldGroupRect = e.event.target.getParent()?.getParent()?.getClientRect()!;
                     const containerRect = this.containerElement().getBoundingClientRect();
@@ -992,7 +997,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                     x: descriptionContainerRect.x + descriptionRect.x,
                     y: descriptionContainerRect.y + descriptionRect.y + descriptionRect.height
                 };
-                this.hideFieldHeadTooltip();
+                this.hideTooltip();
                 const descriptionPopoverRef = this.openEditFieldDescription(field, this.containerElement(), descriptionPosition);
                 this.bindFieldPopoverRef(descriptionPopoverRef);
                 break;
@@ -1100,79 +1105,129 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         });
     }
 
-    private updateFieldHeadTooltip(e: KoEventObject<MouseEvent>, realTargetName: string) {
+    private updateTooltip(
+        e: KoEventObject<MouseEvent>,
+        realTargetName: string,
+        pointerOffset?: { offsetLeft: number; offsetTop: number }
+    ) {
         if (this.isPopoverOpen) {
             return;
         }
 
-        const { targetName, fieldId } = getDetailByTargetName(realTargetName);
+        const { targetName, fieldId, recordId, source } = getDetailByTargetName(realTargetName);
         if (!fieldId) {
-            this.hideFieldHeadTooltip();
+            this.hideTooltip();
             return;
         }
 
-        let content: string | null = null;
-        if (targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION) {
-            content = this.aiTable.fieldsMap()[fieldId]?.description?.trim() || null;
-        } else if (targetName === AI_TABLE_FIELD_HEAD) {
-            content = this.getOverflowFieldNameTooltip(fieldId);
-        }
-
-        if (!content) {
-            this.hideFieldHeadTooltip();
+        const resolved = this.resolveTargetTooltip({
+            targetName,
+            fieldId,
+            recordId: recordId ?? null,
+            source: source ?? null,
+            pointerOffset
+        });
+        if (!resolved) {
+            this.hideTooltip();
             return;
         }
 
+        const { content, key: nextTooltipKey, anchor } = resolved;
         const targetRect = e.event.target.getClientRect();
-        const rect = this.clampFieldHeadTooltipRect(
-            {
-                left: targetRect.x,
-                top: targetRect.y,
-                width: targetRect.width || 16,
-                height: targetRect.height || 16
-            },
-            fieldId
-        );
+        const anchorRect = anchor
+            ? {
+                  left: targetRect.x + anchor.contentOffsetX + anchor.rect.x,
+                  top: targetRect.y + anchor.rect.y,
+                  width: anchor.rect.width || 16,
+                  height: anchor.rect.height || 16
+              }
+            : {
+                  left: targetRect.x,
+                  top: targetRect.y,
+                  width: targetRect.width || 16,
+                  height: targetRect.height || 16
+              };
+        const rect = this.clampTooltipRect(anchorRect, fieldId);
         if (!rect || rect.width <= 0) {
-            this.hideFieldHeadTooltip();
+            this.hideTooltip();
             return;
         }
 
         const sameTarget =
-            this.fieldHeadTooltipFieldId === fieldId &&
-            this.fieldHeadTooltipContent === content &&
-            this.fieldHeadTooltipTargetName === targetName &&
-            !!this.fieldHeadTooltipRef;
+            this.tooltipKey === nextTooltipKey &&
+            this.tooltipContent === content &&
+            this.tooltipTargetName === targetName &&
+            !!this.tooltipRef;
 
         if (sameTarget) {
-            const prev = this.fieldHeadTooltipRect();
+            const prev = this.tooltipRect();
             if (prev && prev.left === rect.left && prev.top === rect.top && prev.width === rect.width && prev.height === rect.height) {
                 return;
             }
-            this.fieldHeadTooltipRect.set(rect);
+            this.tooltipRect.set(rect);
             return;
         }
 
-        this.hideFieldHeadTooltip(false);
-        const hostRef = this.fieldHeadTooltipHost();
+        this.hideTooltip(false);
+        const hostRef = this.tooltipHost();
         if (!hostRef) {
             return;
         }
 
-        this.fieldHeadTooltipRect.set(rect);
-        this.fieldHeadTooltipRef = this.tooltipService.create(hostRef, {
+        this.tooltipRect.set(rect);
+        this.tooltipRef = this.tooltipService.create(hostRef, {
             placement: 'bottom',
             showDelay: 200,
-            hideDelay: 100,
-            contentClass: targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION ? 'ai-table-field-description-tooltip' : undefined
+            hideDelay: 100
         });
-        this.fieldHeadTooltipFieldId = fieldId;
-        this.fieldHeadTooltipContent = content;
-        this.fieldHeadTooltipTargetName = targetName;
-        this.fieldHeadTooltipRef.show(content);
+        this.tooltipKey = nextTooltipKey;
+        this.tooltipContent = content;
+        this.tooltipTargetName = targetName;
+        this.tooltipRef.show(content);
     }
 
-    private clampFieldHeadTooltipRect(
+    private resolveTargetTooltip(options: {
+        targetName: string | null;
+        fieldId: string;
+        recordId: string | null;
+        source: string | null;
+        pointerOffset?: { offsetLeft: number; offsetTop: number };
+    }): { content: string; key: string; anchor?: CellOverflowTooltipResult['anchor'] } | null {
+        const { targetName, fieldId, recordId, source, pointerOffset } = options;
+
+        if (targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION) {
+            const content = this.aiTable.fieldsMap()[fieldId]?.description?.trim() || null;
+            return content ? { content, key: `field-desc:${fieldId}` } : null;
+        }
+
+        if (targetName === AI_TABLE_FIELD_HEAD) {
+            const content = this.getOverflowFieldNameTooltip(fieldId);
+            return content ? { content, key: `field-name:${fieldId}` } : null;
+        }
+
+        if (targetName === AI_TABLE_CELL && recordId && !source) {
+            const cellTooltip = resolveCellOverflowTooltip({
+                aiTable: this.aiTable,
+                coordinate: this.coordinate(),
+                fieldId,
+                recordId,
+                textMeasure: this.tooltipTextMeasure,
+                offsetLeft: pointerOffset?.offsetLeft,
+                offsetTop: pointerOffset?.offsetTop
+            });
+            if (!cellTooltip) {
+                return null;
+            }
+            const key = cellTooltip.keySuffix
+                ? `cell:${recordId}:${fieldId}:${cellTooltip.keySuffix}`
+                : `cell:${recordId}:${fieldId}`;
+            return { content: cellTooltip.content, key, anchor: cellTooltip.anchor };
+        }
+
+        return null;
+    }
+
+    private clampTooltipRect(
         rect: { left: number; top: number; width: number; height: number },
         fieldId: string
     ): { left: number; top: number; width: number; height: number } | null {
@@ -1220,25 +1275,25 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             iconVisible
         });
         const fieldName = field.name.replace(/\r|\n/g, ' ');
-        this.fieldHeadTextMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
+        this.tooltipTextMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
         // 与 field-head 一致使用原始 measureText 宽度，避免 Math.ceil 导致小数像素边界误判
-        const naturalWidth = this.fieldHeadTextMeasure.context?.measureText(fieldName).width ?? 0;
+        const naturalWidth = this.tooltipTextMeasure.context?.measureText(fieldName).width ?? 0;
         if (naturalWidth > Math.max(layout.availableTextWidth, 0)) {
             return fieldName;
         }
         return null;
     }
 
-    private hideFieldHeadTooltip(resetRect = true) {
-        if (this.fieldHeadTooltipRef) {
-            this.fieldHeadTooltipRef.dispose();
-            this.fieldHeadTooltipRef = null;
+    private hideTooltip(resetRect = true) {
+        if (this.tooltipRef) {
+            this.tooltipRef.dispose();
+            this.tooltipRef = null;
         }
-        this.fieldHeadTooltipFieldId = null;
-        this.fieldHeadTooltipContent = null;
-        this.fieldHeadTooltipTargetName = null;
+        this.tooltipKey = null;
+        this.tooltipContent = null;
+        this.tooltipTargetName = null;
         if (resetRect) {
-            this.fieldHeadTooltipRect.set(null);
+            this.tooltipRect.set(null);
         }
     }
 
@@ -1366,7 +1421,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private horizontalScroll = (e: any) => {
         const { scrollLeft } = e.target;
-        this.hideFieldHeadTooltip();
+        this.hideTooltip();
         this.aiTable.context!.setScrollState({
             scrollLeft,
             isScrolling: true
@@ -1376,7 +1431,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
 
     private verticalScroll(e: any) {
         const { scrollTop } = e.target;
-        this.hideFieldHeadTooltip();
+        this.hideTooltip();
         this.aiTable.context!.setScrollState({
             scrollTop,
             isScrolling: true
