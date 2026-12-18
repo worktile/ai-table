@@ -82,6 +82,7 @@ export interface AITableCellItemRenderInfo<TSource = any> {
     x?: number;
     y?: number;
     source?: TSource;
+    isEllipsis?: boolean;
     width: number;
     height: number;
     renderAtoms: AITableRenderAtom[];
