@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { AITableField, AITableFieldType, AITableSelectOptionStyle } from '@ai-table/utils';
+import { AITableField, AITableFieldType, AITableSelectOptionStyle, numberFormat } from '@ai-table/utils';
 import { DEFAULT_FONT_SIZE } from '../constants';
 import { AITableRowType } from '../types';
 import { isCellTextOverflow, resolveCellOverflowTooltip } from './cell-overflow-tooltip';
@@ -405,6 +405,115 @@ describe('resolveCellOverflowTooltip date fields', () => {
             fieldType: AITableFieldType.updatedAt,
             columnWidth: 400,
             displayText: '2024-12-15'
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result).toBeNull();
+    });
+});
+
+describe('resolveCellOverflowTooltip number fields', () => {
+    const textMeasure = TextMeasure();
+    // 单行会被省略，但按中/高行高的 maxRow 多行测量可放下
+    const overflowCellValue = 12345678.9;
+    const overflowDisplayText = numberFormat(overflowCellValue)!;
+
+    function createNumberFixture(options: { columnWidth: number; rowHeight: number; cellValue: number }) {
+        const fieldId = 'field-number';
+        const recordId = 'record-1';
+        const field = {
+            _id: fieldId,
+            name: '数字',
+            type: AITableFieldType.number,
+            settings: {}
+        } as AITableField;
+
+        const record: any = {
+            _id: recordId,
+            values: {
+                [fieldId]: options.cellValue
+            }
+        };
+
+        const aiTable: any = {
+            records: signal([record]),
+            fields: signal([field]),
+            fieldsMap: () => ({ [fieldId]: field }),
+            recordsMap: () => ({ [recordId]: record }),
+            editingCell: () => ({ path: null }),
+            expendCell: () => ({ path: null }),
+            selection: () => ({
+                selectedFields: new Set()
+            }),
+            context: {
+                references: () => ({}),
+                aiFieldConfig: () => ({}),
+                visibleColumnsIndexMap: () => new Map([[fieldId, 0]]),
+                visibleRowsIndexMap: () => new Map([[recordId, 0]]),
+                linearRows: () => [{ _id: recordId, type: AITableRowType.record, depth: 0 }]
+            }
+        };
+
+        const coordinate: any = {
+            columnCount: 1,
+            rowHeight: options.rowHeight,
+            getColumnWidth: () => options.columnWidth,
+            getColumnOffset: () => 0,
+            getRowOffset: () => 0
+        };
+
+        return { aiTable, coordinate, fieldId, recordId };
+    }
+
+    it('中行高下单行省略的数字仍判定溢出并返回完整内容', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createNumberFixture({
+            columnWidth: 50,
+            rowHeight: 88,
+            cellValue: overflowCellValue
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result?.content).toBe(overflowDisplayText);
+        expect(result?.anchor).toBeUndefined();
+    });
+
+    it('高行高下单行省略的数字仍判定溢出并返回完整内容', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createNumberFixture({
+            columnWidth: 50,
+            rowHeight: 148,
+            cellValue: overflowCellValue
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result?.content).toBe(overflowDisplayText);
+    });
+
+    it('展示文案未截断时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createNumberFixture({
+            columnWidth: 200,
+            rowHeight: 88,
+            cellValue: 42
         });
 
         const result = resolveCellOverflowTooltip({

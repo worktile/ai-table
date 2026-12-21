@@ -97,6 +97,8 @@ const DATE_FIELD_TYPES: ReadonlyArray<AITableFieldType | string> = [
     AITableFieldType.updatedAt
 ];
 
+const SINGLE_LINE_OVERFLOW_FIELD_TYPES: ReadonlyArray<AITableFieldType | string> = [AITableFieldType.number, ...DATE_FIELD_TYPES];
+
 /**
  * 单元格展示被截断时返回完整内容与锚点，用于 hover tooltip；未溢出或无策略时返回 null。
  */
@@ -165,7 +167,7 @@ function resolveTextOverflow(ctx: CellOverflowTooltipContext): CellOverflowToolt
 
     const singleLineText = displayText.replace(/\r|\n/g, ' ');
 
-    if (DATE_FIELD_TYPES.includes(field.type)) {
+    if (SINGLE_LINE_OVERFLOW_FIELD_TYPES.includes(field.type)) {
         const { isEllipsis } = drawer.textEllipsis({
             text: singleLineText,
             maxWidth
