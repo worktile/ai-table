@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.6](https://github.com/worktile/ai-table/compare/0.7.5...0.7.6) (2026-12-21)
+
+
+### Bug Fixes
+
+* #WIK-20251 补全级联显示与筛选树形选项 ([ddcbbb7](https://github.com/worktile/ai-table/commit/ddcbbb74f45ffbccf1846bef0d1260f2a16b128d)), closes [#WIK-20251](https://github.com/worktile/ai-table/issues/WIK-20251)
+* 修复级联选项评审问题 ([4436f30](https://github.com/worktile/ai-table/commit/4436f3026a4c2959a2b3bfbc4489e9c5437fad6f))
+
+
+### Features
+
+* #WIK-20248 级联列入口与选项编辑 ([4d2ea25](https://github.com/worktile/ai-table/commit/4d2ea25f6f06693736696622676976ecccbd9163)), closes [#WIK-20248](https://github.com/worktile/ai-table/issues/WIK-20248)
+* #WIK-20248 级联列入口与选项编辑 ([15e64c3](https://github.com/worktile/ai-table/commit/15e64c30726020e212abf6d9ac6f8d2fe236d1b4)), closes [#WIK-20248](https://github.com/worktile/ai-table/issues/WIK-20248)
+* #WIK-20249 级联选择父层级与显示父层级 ([34442c0](https://github.com/worktile/ai-table/commit/34442c0c529697fad57f71f1b3d9b1162899d60f)), closes [#WIK-20249](https://github.com/worktile/ai-table/issues/WIK-20249)
+* #WIK-20250 级联数据项自定义颜色 ([f2f5b62](https://github.com/worktile/ai-table/commit/f2f5b624dea3836ce27df3958c05fcd9edbfbe46)), closes [#WIK-20250](https://github.com/worktile/ai-table/issues/WIK-20250)
+* #WIK-20251 级联筛选属性转换与跨列粘贴 ([658ff08](https://github.com/worktile/ai-table/commit/658ff0851a5287fc97631752a3d57bd16146936f)), closes [#WIK-20251](https://github.com/worktile/ai-table/issues/WIK-20251)
+
+
+
 ## [0.7.5](https://github.com/worktile/ai-table/compare/0.7.4...0.7.5) (2026-12-15)
 
 
