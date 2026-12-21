@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.7](https://github.com/worktile/ai-table/compare/0.7.6...0.7.7) (2026-12-21)
+
+
+### Features
+
+* #WIK-20281 级联字段设置改由外部接管配置与选项编辑 ([01bac7b](https://github.com/worktile/ai-table/commit/01bac7be099316dda65266f081532de7a6343a5d)), closes [#WIK-20281](https://github.com/worktile/ai-table/issues/WIK-20281)
+* #WIK-20281 级联字段设置改由外部接管配置与选项编辑 ([80d74a6](https://github.com/worktile/ai-table/commit/80d74a6e83fc4addeb379eb5594e4ca5fe00b05c)), closes [#WIK-20281](https://github.com/worktile/ai-table/issues/WIK-20281)
+* 使用短 ID 优化表格结构数据 key ([#909](https://github.com/worktile/ai-table/issues/909)) ([89c3e9e](https://github.com/worktile/ai-table/commit/89c3e9e7de71c31df31d6465f52bbdc0e8990285))
+
+
+
 ## [0.7.6](https://github.com/worktile/ai-table/compare/0.7.5...0.7.6) (2026-12-21)
 
 
