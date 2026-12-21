@@ -7,7 +7,8 @@
     },
     "peerDependencies": {
         "lodash": "^4.17.21",
-        "bson-objectid": "^2.0.4"
+        "bson-objectid": "^2.0.4",
+        "nanoid": "^3.3.8"
     },
     "dependencies": {
         "tslib": "^2.3.0"

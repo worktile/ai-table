@@ -1,9 +1,6 @@
-import ObjectID from 'bson-objectid';
-import { shortId } from './short-id';
+import { idCreator, shortId } from '@ai-table/utils';
 
-export function idCreator() {
-    return ObjectID().toHexString();
-}
+export { idCreator };
 
 export function idsCreator(count: number) {
     if (count <= 0) return [];
