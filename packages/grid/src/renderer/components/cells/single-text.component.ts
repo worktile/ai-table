@@ -4,6 +4,7 @@ import {
     AI_TABLE_CELL_BORDER,
     AI_TABLE_CELL_LINE_BORDER,
     AI_TABLE_CELL_PADDING,
+    AI_TABLE_CELL_TEXT_MAX_HEIGHT,
     AI_TABLE_ROW_BLANK_HEIGHT,
     AI_TABLE_ROW_HEIGHT,
     AI_TABLE_TEXT_LINE_HEIGHT,
@@ -172,7 +173,10 @@ export class AITableCellText extends CoverCellBase {
 
     height = computed(() => {
         const { height } = this.expandTextBounds() || { height: 0 };
-        return Math.min(Math.max(height, this.config()!.render.rowHeight - AI_TABLE_CELL_LINE_BORDER || AI_TABLE_ROW_BLANK_HEIGHT), 146);
+        return Math.min(
+            Math.max(height, this.config()!.render.rowHeight - AI_TABLE_CELL_LINE_BORDER || AI_TABLE_ROW_BLANK_HEIGHT),
+            AI_TABLE_CELL_TEXT_MAX_HEIGHT
+        );
     });
 
     startY = computed(() => {

@@ -2,6 +2,7 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, O
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
+import { AI_TABLE_CELL_TEXT_MAX_HEIGHT } from '../../../constants';
 import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
 
 @Component({
@@ -72,7 +73,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
             this.fitContentHeight();
             return;
         }
-        this.adjustElementHeight('textarea', true);
+        this.adjustElementHeight('textarea', true, undefined, AI_TABLE_CELL_TEXT_MAX_HEIGHT);
     }
 
     private setupResizeObserver() {

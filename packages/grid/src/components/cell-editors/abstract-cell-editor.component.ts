@@ -77,8 +77,14 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
      * @param selector 选择器
      * @param isSetHeight 是否判断滚动高度小于行高才设置高度，否则使用自动高度（多选内容需要自动撑开，当内容高度不够行高以行高为准）
      * @param onHeightAdjusted
+     * @param maxHeight 编辑态最大高度，默认使用行高高档
      */
-    protected adjustElementHeight(selector: string, isSetHeight: boolean, onHeightAdjusted?: () => void) {
+    protected adjustElementHeight(
+        selector: string,
+        isSetHeight: boolean,
+        onHeightAdjusted?: () => void,
+        maxHeight: number = AI_TABLE_RECORD_HEIGHT_LEVELS.high
+    ) {
         const element = this.elementRef.nativeElement.querySelector(selector) as HTMLElement;
         if (element) {
             // 先设置为 auto 计算实际内容高度
@@ -86,11 +92,11 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
 
             queueMicrotask(() => {
                 let scrollHeight = element.scrollHeight;
-                const newHeight = Math.max(AI_TABLE_RECORD_HEIGHT_LEVELS.low, Math.min(scrollHeight, AI_TABLE_RECORD_HEIGHT_LEVELS.high));
+                const newHeight = Math.max(AI_TABLE_RECORD_HEIGHT_LEVELS.low, Math.min(scrollHeight, maxHeight));
 
                 if (isSetHeight || scrollHeight < this.recordHeight()) {
                     this.render2.setStyle(element, 'height', `${Math.max(newHeight, this.recordHeight())}px`);
-                    this.render2.setStyle(element, 'max-height', `${AI_TABLE_RECORD_HEIGHT_LEVELS.high}px`);
+                    this.render2.setStyle(element, 'max-height', `${maxHeight}px`);
                 } else {
                     this.render2.setStyle(element, 'max-height', 'none');
                 }
