@@ -281,3 +281,9 @@
         }
     }
 }
+
+.thy-tooltip.ai-table-tooltip-pre-wrap {
+    .thy-tooltip-content {
+        white-space: pre-wrap;
+    }
+}

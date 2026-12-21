@@ -475,6 +475,13 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                 });
             });
         });
+
+        effect(() => {
+            const isEditingOrExpanding = !!this.aiTable.editingCell()?.path || !!this.aiTable.expendCell()?.path;
+            if (isEditingOrExpanding) {
+                untracked(() => this.hideTooltip());
+            }
+        });
     }
 
     override ngOnInit(): void {
@@ -1105,11 +1112,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         });
     }
 
-    private updateTooltip(
-        e: KoEventObject<MouseEvent>,
-        realTargetName: string,
-        pointerOffset?: { offsetLeft: number; offsetTop: number }
-    ) {
+    private updateTooltip(e: KoEventObject<MouseEvent>, realTargetName: string, pointerOffset?: { offsetLeft: number; offsetTop: number }) {
         if (this.isPopoverOpen) {
             return;
         }
@@ -1132,7 +1135,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             return;
         }
 
-        const { content, key: nextTooltipKey, anchor } = resolved;
+        const { content, key: nextTooltipKey, anchor, preserveLineBreaks } = resolved;
         const targetRect = e.event.target.getClientRect();
         const anchorRect = anchor
             ? {
@@ -1178,7 +1181,8 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         this.tooltipRef = this.tooltipService.create(hostRef, {
             placement: 'bottom',
             showDelay: 200,
-            hideDelay: 100
+            hideDelay: 100,
+            contentClass: preserveLineBreaks ? 'ai-table-tooltip-pre-wrap' : undefined
         });
         this.tooltipKey = nextTooltipKey;
         this.tooltipContent = content;
@@ -1192,12 +1196,17 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         recordId: string | null;
         source: string | null;
         pointerOffset?: { offsetLeft: number; offsetTop: number };
-    }): { content: string; key: string; anchor?: CellOverflowTooltipResult['anchor'] } | null {
+    }): {
+        content: string;
+        key: string;
+        preserveLineBreaks?: boolean;
+        anchor?: CellOverflowTooltipResult['anchor'];
+    } | null {
         const { targetName, fieldId, recordId, source, pointerOffset } = options;
 
         if (targetName === AI_TABLE_FIELD_HEAD_DESCRIPTION) {
             const content = this.aiTable.fieldsMap()[fieldId]?.description?.trim() || null;
-            return content ? { content, key: `field-desc:${fieldId}` } : null;
+            return content ? { content, key: `field-desc:${fieldId}`, preserveLineBreaks: true } : null;
         }
 
         if (targetName === AI_TABLE_FIELD_HEAD) {
@@ -1218,10 +1227,13 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             if (!cellTooltip) {
                 return null;
             }
-            const key = cellTooltip.keySuffix
-                ? `cell:${recordId}:${fieldId}:${cellTooltip.keySuffix}`
-                : `cell:${recordId}:${fieldId}`;
-            return { content: cellTooltip.content, key, anchor: cellTooltip.anchor };
+            const key = cellTooltip.keySuffix ? `cell:${recordId}:${fieldId}:${cellTooltip.keySuffix}` : `cell:${recordId}:${fieldId}`;
+            return {
+                content: cellTooltip.content,
+                key,
+                anchor: cellTooltip.anchor,
+                preserveLineBreaks: cellTooltip.preserveLineBreaks
+            };
         }
 
         return null;

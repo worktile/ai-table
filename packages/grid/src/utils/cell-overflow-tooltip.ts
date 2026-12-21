@@ -32,6 +32,8 @@ import { TextMeasure } from './text-measure';
 export interface CellOverflowTooltipResult {
     content: string;
     keySuffix?: string;
+    /** 保留内容中的手动换行（单行文本等） */
+    preserveLineBreaks?: boolean;
     /** 相对单元格内容区的锚点；缺省则用整格 getClientRect */
     anchor?: {
         rect: { x: number; y: number; width: number; height: number };
@@ -149,7 +151,7 @@ export function isCellTextOverflow(textMeasure: ReturnType<typeof TextMeasure>, 
         return naturalWidth > maxWidth;
     }
     const full = textMeasure.measureText(text, maxWidth);
-    return full.height > maxRow * DEFAULT_TEXT_LINE_HEIGHT;
+    return full.height > Math.ceil(maxRow * DEFAULT_TEXT_LINE_HEIGHT);
 }
 
 function resolveTextOverflow(ctx: CellOverflowTooltipContext): CellOverflowTooltipResult | null {
@@ -180,7 +182,8 @@ function resolveTextOverflow(ctx: CellOverflowTooltipContext): CellOverflowToolt
 
     textMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
     if (isCellTextOverflow(textMeasure, singleLineText, maxWidth, maxRow)) {
-        return { content: displayText };
+        const preserveLineBreaks = field.type === AITableFieldType.text || field.type === AITableFieldType.richText;
+        return { content: displayText, preserveLineBreaks };
     }
     return null;
 }

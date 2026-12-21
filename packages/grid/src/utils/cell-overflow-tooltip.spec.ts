@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { AITableField, AITableFieldType, AITableSelectOptionStyle, numberFormat } from '@ai-table/utils';
-import { DEFAULT_FONT_SIZE } from '../constants';
+import { DEFAULT_FONT_SIZE, DEFAULT_TEXT_LINE_HEIGHT } from '../constants';
 import { AITableRowType } from '../types';
 import { isCellTextOverflow, resolveCellOverflowTooltip } from './cell-overflow-tooltip';
 import { TextMeasure } from './text-measure';
@@ -11,6 +11,27 @@ describe('isCellTextOverflow', () => {
     beforeEach(() => {
         textMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
     });
+
+    /** 构造刚好占满 maxRow 行、且未触发 isOverflow 的文本 */
+    function buildExactFillText(maxWidth: number, maxRow: number): string {
+        let text = 'A';
+        let exactText = text;
+        for (let i = 0; i < 2000; i++) {
+            text += 'A';
+            const fitted = textMeasure.measureText(text, maxWidth, maxRow);
+            if (fitted.isOverflow) {
+                break;
+            }
+            const full = textMeasure.measureText(text, maxWidth);
+            if (full.height === Math.ceil(maxRow * DEFAULT_TEXT_LINE_HEIGHT)) {
+                exactText = text;
+            }
+        }
+        const exactHeight = textMeasure.measureText(exactText, maxWidth).height;
+        expect(exactHeight).toBe(Math.ceil(maxRow * DEFAULT_TEXT_LINE_HEIGHT));
+        expect(textMeasure.measureText(exactText, maxWidth, maxRow).isOverflow).toBe(false);
+        return exactText;
+    }
 
     it('should return false for empty text', () => {
         expect(isCellTextOverflow(textMeasure, '', 100, 1)).toBe(false);
@@ -30,6 +51,20 @@ describe('isCellTextOverflow', () => {
         expect(isCellTextOverflow(textMeasure, longText, 60, 1)).toBe(true);
         // 行数足够时不应判定为溢出
         expect(isCellTextOverflow(textMeasure, longText, 60, 20)).toBe(false);
+    });
+
+    it('刚好占满 3 行时不应判定为溢出', () => {
+        const maxWidth = 60;
+        const maxRow = 3;
+        const text = buildExactFillText(maxWidth, maxRow);
+        expect(isCellTextOverflow(textMeasure, text, maxWidth, maxRow)).toBe(false);
+    });
+
+    it('刚好占满 5 行时不应判定为溢出', () => {
+        const maxWidth = 60;
+        const maxRow = 5;
+        const text = buildExactFillText(maxWidth, maxRow);
+        expect(isCellTextOverflow(textMeasure, text, maxWidth, maxRow)).toBe(false);
     });
 });
 
