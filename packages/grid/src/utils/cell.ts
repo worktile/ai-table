@@ -10,7 +10,13 @@ import {
 } from '@ai-table/utils';
 import { AI_TABLE_FIELD_MIDDLE_WIDTH, AI_TABLE_FIELD_MIN_WIDTH, AITable, getFieldOptionByField } from '../core';
 import { AITableCellInfo, AITableRowType, AITableSelection } from '../types';
-import { AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE, AI_TABLE_ROW_GROUP_OFFSET } from '../constants';
+import {
+    AI_TABLE_ACTION_COMMON_RIGHT_PADDING,
+    AI_TABLE_ACTION_COMMON_SIZE,
+    AI_TABLE_CELL_PADDING,
+    AI_TABLE_FIELD_HEAD_ICON_GAP_SIZE,
+    AI_TABLE_ROW_GROUP_OFFSET
+} from '../constants';
 import { helpers, isUndefinedOrNull } from 'ngx-tethys/util';
 import { FieldModelMap } from './field';
 
@@ -47,6 +53,10 @@ export function getCellHorizontalPosition(options: { columnWidth: number; column
         offset,
         isGroupAndFirstColumn
     };
+}
+
+export function getRichTextCoverTextMaxWidth(columnWidth: number): number {
+    return Math.max(columnWidth - AI_TABLE_CELL_PADDING - AI_TABLE_ACTION_COMMON_RIGHT_PADDING - AI_TABLE_ACTION_COMMON_SIZE, 0);
 }
 
 export function transformToCellText(cellValue: FieldValue, options: FieldOptions): string {

@@ -1,7 +1,12 @@
 import { signal } from '@angular/core';
 import { AITableField, AITableFieldType, AITableSelectOptionStyle, numberFormat } from '@ai-table/utils';
-import { DEFAULT_FONT_SIZE, DEFAULT_TEXT_LINE_HEIGHT } from '../constants';
+import {
+    AI_TABLE_CELL_PADDING,
+    DEFAULT_FONT_SIZE,
+    DEFAULT_TEXT_LINE_HEIGHT
+} from '../constants';
 import { AITableRowType } from '../types';
+import { getRichTextCoverTextMaxWidth } from './cell';
 import { isCellTextOverflow, resolveCellOverflowTooltip } from './cell-overflow-tooltip';
 import { TextMeasure } from './text-measure';
 
@@ -549,6 +554,156 @@ describe('resolveCellOverflowTooltip number fields', () => {
             columnWidth: 200,
             rowHeight: 88,
             cellValue: 42
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result).toBeNull();
+    });
+});
+
+describe('resolveCellOverflowTooltip rich text fields', () => {
+    const textMeasure = TextMeasure();
+    const columnWidth = 120;
+    // 首列会扣 0.5 偏移，与复现条件一致
+    const contentWidth = columnWidth - 0.5;
+    const canvasTextMaxWidth = contentWidth - 2 * AI_TABLE_CELL_PADDING;
+    const hoverTextMaxWidth = getRichTextCoverTextMaxWidth(contentWidth);
+
+    function createRichTextFixture(options: {
+        fieldType?: AITableFieldType.text | AITableFieldType.richText;
+        displayText: string;
+        isActive?: boolean;
+    }) {
+        const fieldId = 'field-rich-text';
+        const recordId = 'record-1';
+        const fieldType = options.fieldType ?? AITableFieldType.richText;
+        const field = {
+            _id: fieldId,
+            name: '富文本',
+            type: fieldType,
+            settings: {}
+        } as AITableField;
+
+        const record: any = {
+            _id: recordId,
+            values: {
+                [fieldId]:
+                    fieldType === AITableFieldType.richText
+                        ? [{ type: 'paragraph', children: [{ text: options.displayText }] }]
+                        : options.displayText
+            }
+        };
+
+        const aiTable: any = {
+            records: signal([record]),
+            fields: signal([field]),
+            fieldsMap: () => ({ [fieldId]: field }),
+            recordsMap: () => ({ [recordId]: record }),
+            editingCell: () => ({ path: null }),
+            expendCell: () => ({ path: null }),
+            selection: () => ({
+                selectedFields: new Set(),
+                activeCell: options.isActive ? [recordId, fieldId] : null
+            }),
+            context: {
+                references: () => ({}),
+                aiFieldConfig: () => ({
+                    fieldRenderers: {
+                        [fieldType]: {
+                            toText: () => options.displayText
+                        }
+                    }
+                }),
+                visibleColumnsIndexMap: () => new Map([[fieldId, 0]]),
+                visibleRowsIndexMap: () => new Map([[recordId, 0]]),
+                linearRows: () => [{ _id: recordId, type: AITableRowType.record, depth: 0 }]
+            }
+        };
+
+        const coordinate: any = {
+            columnCount: 1,
+            rowHeight: 44,
+            getColumnWidth: () => columnWidth,
+            getColumnOffset: () => 0,
+            getRowOffset: () => 0
+        };
+
+        return { aiTable, coordinate, fieldId, recordId };
+    }
+
+    function buildTextBetween(minExclusive: number, maxInclusive: number): string {
+        let text = '';
+        const chars = '一二三四五六七八九十';
+        for (let i = 0; i < 200; i++) {
+            const next = text + chars[i % chars.length];
+            const width = textMeasure.context?.measureText(next).width ?? 0;
+            if (width > maxInclusive) {
+                break;
+            }
+            text = next;
+            if (width > minExclusive) {
+                return text;
+            }
+        }
+        throw new Error(`无法构造宽度落在 (${minExclusive}, ${maxInclusive}] 的文本`);
+    }
+
+    beforeEach(() => {
+        textMeasure.setFont({ fontSize: DEFAULT_FONT_SIZE });
+    });
+
+    it('未选中富文本悬停截断时返回完整内容', () => {
+        expect(hoverTextMaxWidth).toBe(67.5);
+        expect(canvasTextMaxWidth).toBe(91.5);
+
+        const displayText = buildTextBetween(hoverTextMaxWidth, canvasTextMaxWidth);
+        const { aiTable, coordinate, fieldId, recordId } = createRichTextFixture({
+            displayText,
+            isActive: false
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result?.content).toBe(displayText);
+        expect(result?.preserveLineBreaks).toBe(true);
+    });
+
+    it('未选中富文本悬停未截断时返回 null', () => {
+        const { aiTable, coordinate, fieldId, recordId } = createRichTextFixture({
+            displayText: '短',
+            isActive: false
+        });
+
+        const result = resolveCellOverflowTooltip({
+            aiTable,
+            coordinate,
+            fieldId,
+            recordId,
+            textMeasure
+        });
+
+        expect(result).toBeNull();
+    });
+
+    it('普通文本在未扣除编辑按钮宽度时未截断则返回 null', () => {
+        const displayText = buildTextBetween(hoverTextMaxWidth, canvasTextMaxWidth);
+        const { aiTable, coordinate, fieldId, recordId } = createRichTextFixture({
+            fieldType: AITableFieldType.text,
+            displayText,
+            isActive: false
         });
 
         const result = resolveCellOverflowTooltip({

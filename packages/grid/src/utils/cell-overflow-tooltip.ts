@@ -1,8 +1,6 @@
 import { AITableFieldType, AITableField, AITableSelectOptionStyle, MemberSettings, isUndefinedOrNull, numberFormat } from '@ai-table/utils';
 import { helpers } from 'ngx-tethys/util';
 import {
-    AI_TABLE_ACTION_COMMON_RIGHT_PADDING,
-    AI_TABLE_ACTION_COMMON_SIZE,
     AI_TABLE_CELL_DELETE_ITEM_BUTTON_SIZE,
     AI_TABLE_CELL_DELETE_ITEM_BUTTON_SIZE_OFFSET,
     AI_TABLE_CELL_PADDING,
@@ -24,7 +22,7 @@ import { AITable, AITableQueries, Coordinate } from '../core';
 import { MultiSelectLayout } from '../renderer/cell-layout/fields/multi-select';
 import { drawer } from '../renderer/drawers/drawer';
 import { AITableAvatarSize, AITableRender, AITableRowType, AITableSelectField } from '../types';
-import { getCellHorizontalPosition } from './cell';
+import { getCellHorizontalPosition, getRichTextCoverTextMaxWidth } from './cell';
 import { FieldModelMap } from './field';
 import { getCascadeOptionDisplayText } from './field/cascade-option';
 import { TextMeasure } from './text-measure';
@@ -162,7 +160,7 @@ function resolveTextOverflow(ctx: CellOverflowTooltipContext): CellOverflowToolt
         return null;
     }
 
-    const maxWidth = getCellTextMaxWidth(field, layout.contentWidth, recordId, aiTable);
+    const maxWidth = getCellTextMaxWidth(field, layout.contentWidth);
     if (maxWidth <= 0) {
         return null;
     }
@@ -485,20 +483,11 @@ function getSingleSelectTextMaxWidth(
     }
 }
 
-function getCellTextMaxWidth(field: AITableField, columnWidth: number, recordId: string, aiTable: AITable): number {
-    const base = columnWidth - 2 * AI_TABLE_CELL_PADDING;
-    if (field.type !== AITableFieldType.richText) {
-        return Math.max(base, 0);
+function getCellTextMaxWidth(field: AITableField, columnWidth: number): number {
+    if (field.type === AITableFieldType.richText) {
+        return getRichTextCoverTextMaxWidth(columnWidth);
     }
-
-    const activeCell = AITable.getActiveCell(aiTable);
-    const isActive = activeCell?.[0] === recordId && activeCell?.[1] === field._id;
-    if (!isActive) {
-        return Math.max(base, 0);
-    }
-
-    // 富文本激活态会渲染编辑按钮，可用文本宽度与 cover 组件一致
-    return Math.max(columnWidth - AI_TABLE_CELL_PADDING - AI_TABLE_ACTION_COMMON_RIGHT_PADDING - AI_TABLE_ACTION_COMMON_SIZE, 0);
+    return Math.max(columnWidth - 2 * AI_TABLE_CELL_PADDING, 0);
 }
 
 function getCellDisplayText(aiTable: AITable, field: AITableField, recordId: string): string | null {
