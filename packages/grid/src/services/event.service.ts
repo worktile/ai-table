@@ -156,8 +156,10 @@ export class AITableGridEventService {
                     getGridVisibleBounds(boundsContainer),
                     -(rect.height + 4)
                 );
+                const overlayRef = (ref as ThyAbstractInternalOverlayRef<any, any, any>).getOverlayRef();
+                (overlayRef.getConfig().positionStrategy as FlexibleConnectedPositionStrategy).setOrigin(currentOriginPosition);
                 this.lockCellPopoverPosition(ref, options.placement, options.offset);
-                (ref as ThyAbstractInternalOverlayRef<any, any, any>).getOverlayRef().updatePosition();
+                overlayRef.updatePosition();
                 (ref.componentInstance as AbstractEditCellEditor<any>).resize({ maxHeight: options.position.maxHeight });
             }, boundsContainer);
             ref?.afterClosed().subscribe(() => stopObservingResize());
