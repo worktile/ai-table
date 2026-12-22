@@ -92,7 +92,6 @@ import {
     clearCoverCell,
     setActiveCell,
     setSelection,
-    setExpandCellInfo,
     TextMeasure,
     resolveCellOverflowTooltip
 } from './utils';
@@ -1552,9 +1551,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                             } else {
                                 clearCoverCell(this.aiTable);
                                 if (newField.type === AITableFieldType.text) {
-                                    setExpandCellInfo(this.aiTable, {
-                                        path: nextCellPath
-                                    });
+                                    expandCell(this.aiTable, nextCellPath);
                                 }
                                 setSelection(this.aiTable, {
                                     selectedCells: new Set([nextCellPath.join(':')]),

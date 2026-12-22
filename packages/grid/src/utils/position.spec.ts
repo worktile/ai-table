@@ -43,6 +43,23 @@ describe('calculateTextEditorPopoverPosition', () => {
         expect(result.maxHeight).toBe(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
     });
 
+    it('向上展开且上方可用空间小于规定最大高度时，编辑最大高度收紧为单元格底边到可视顶边', () => {
+        const shortBounds = { top: 100, bottom: 500 };
+        const cellTop = 400;
+        const result = calculateTextEditorPopoverPosition(cellTop, cellHeight, shortBounds);
+        expect(result.direction).toBe('top');
+        expect(result.maxHeight).toBe(cellTop + cellHeight - shortBounds.top);
+        expect(result.maxHeight).toBeLessThan(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+    });
+
+    it('向上展开时编辑最大高度不低于单元格高度', () => {
+        const tightBounds = { top: 180, bottom: 280 };
+        const cellTop = tightBounds.top;
+        const result = calculateTextEditorPopoverPosition(cellTop, cellHeight, tightBounds);
+        expect(result.direction).toBe('top');
+        expect(result.maxHeight).toBe(cellHeight);
+    });
+
     it('考虑 visualViewport 的 offsetTop，查看与编辑使用同一套计算', () => {
         const shifted = { top: 400, bottom: 1000 };
         const cellTop = 800;

@@ -73,11 +73,12 @@ export class AITableCellText extends CoverCellBase {
         super();
         effect(() => {
             const height = this.height();
+            const offsetY = this.expandOffsetY();
             if (this.isExpand()) {
                 untracked(() => {
                     const { render, aiTable } = this.config()!;
                     const { columnWidth } = render;
-                    setExpandCellInfo(aiTable, { width: columnWidth, height, offsetY: this.expandOffsetY() });
+                    setExpandCellInfo(aiTable, { width: columnWidth, height, offsetY });
                 });
             }
         });

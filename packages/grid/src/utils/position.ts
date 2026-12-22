@@ -62,10 +62,11 @@ export function calculateTextEditorPopoverPosition(
 ): TextEditorPopoverPosition {
     const height = Math.max(0, cellHeight || 0);
     const spaceBelowCellTop = visibleBounds.bottom - cellTop;
+    const spaceAboveCellBottom = cellTop + height - visibleBounds.top;
     const downThreshold = viewerMaxHeight;
     const direction: TextEditorPopoverDirection = spaceBelowCellTop < downThreshold ? 'top' : 'bottom';
-    const availableDown = spaceBelowCellTop;
-    const rawMaxHeight = direction === 'bottom' ? Math.min(editorMaxHeight, availableDown) : editorMaxHeight;
+    const availableSpace = direction === 'bottom' ? spaceBelowCellTop : spaceAboveCellBottom;
+    const rawMaxHeight = Math.min(editorMaxHeight, availableSpace);
     const safeMaxHeight = Number.isFinite(rawMaxHeight) ? rawMaxHeight : editorMaxHeight;
     return {
         direction,

@@ -173,12 +173,18 @@ export function setExpandCellInfo(aiTable: AITable, expandCellInfo: Partial<AITa
     });
 }
 
+const resetExpandCellSize: Pick<AITableCellInfo, 'width' | 'height' | 'offsetY'> = {
+    width: undefined,
+    height: undefined,
+    offsetY: 0
+};
+
 export function expandCell(aiTable: AITable, cellPath: AIRecordFieldIdPath) {
-    setExpandCellInfo(aiTable, { path: cellPath });
+    setExpandCellInfo(aiTable, { path: cellPath, ...resetExpandCellSize });
 }
 
 export function closeExpendCell(aiTable: AITable) {
-    setExpandCellInfo(aiTable, { path: null });
+    setExpandCellInfo(aiTable, { path: null, ...resetExpandCellSize });
 }
 
 export function setSelection(aiTable: AITable, selection: Partial<AITableSelection>) {
