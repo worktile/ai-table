@@ -1,5 +1,10 @@
-import { AI_TABLE_CELL_TEXT_MAX_HEIGHT, AI_TABLE_RECORD_HEIGHT_LEVELS } from '../constants';
-import { calculateTextEditorPopoverPosition } from './position';
+import {
+    AI_TABLE_CELL_TEXT_MAX_HEIGHT,
+    AI_TABLE_FIELD_HEAD_HEIGHT,
+    AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT,
+    AI_TABLE_RECORD_HEIGHT_LEVELS
+} from '../constants';
+import { calculateTextEditorPopoverPosition, getGridVisibleBounds, resolveGridBoundsContainer } from './position';
 
 describe('calculateTextEditorPopoverPosition', () => {
     const visibleBounds = { top: 0, bottom: 800 };
@@ -65,5 +70,64 @@ describe('calculateTextEditorPopoverPosition', () => {
         const cellTop = 800;
         expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, shifted).direction).toBe('bottom');
         expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, { top: 400, bottom: 980 }).direction).toBe('bottom');
+    });
+});
+
+describe('resolveGridBoundsContainer / getGridVisibleBounds', () => {
+    const windowBounds = { top: 0, bottom: 1000 };
+
+    function appendFixedBox(className: string, top: number, height: number) {
+        const el = document.createElement('div');
+        el.className = className;
+        el.style.cssText = `position:fixed;top:${top}px;left:0;width:400px;height:${height}px;`;
+        document.body.appendChild(el);
+        return el;
+    }
+
+    it('优先取 .ai-table-grid-view，与查看态 coordinate.container 一致', () => {
+        const host = appendFixedBox('ai-table-grid', 80, 400);
+        const view = document.createElement('div');
+        view.className = 'ai-table-grid-view';
+        const cell = document.createElement('div');
+        view.appendChild(cell);
+        host.appendChild(view);
+
+        expect(resolveGridBoundsContainer(cell)).toBe(view);
+
+        host.remove();
+    });
+
+    it('DOM 表格没有 view 容器时回退到宿主', () => {
+        const host = appendFixedBox('ai-table-grid ai-table-dom-grid', 80, 400);
+        const cell = document.createElement('div');
+        host.appendChild(cell);
+
+        expect(resolveGridBoundsContainer(cell)).toBe(host);
+
+        host.remove();
+    });
+
+    it('canvas 容器扣除列头和统计区', () => {
+        const view = appendFixedBox('ai-table-grid-view', 100, 500);
+        const bounds = getGridVisibleBounds(view, windowBounds);
+
+        expect(bounds.top).toBe(100 + AI_TABLE_FIELD_HEAD_HEIGHT);
+        expect(bounds.bottom).toBe(100 + 500 - AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT);
+
+        view.remove();
+    });
+
+    it('DOM 表格只扣除表头，不扣除统计区', () => {
+        const host = appendFixedBox('ai-table-grid ai-table-dom-grid', 100, 500);
+        const header = document.createElement('div');
+        header.className = 'grid-header';
+        header.style.cssText = 'height:44px;';
+        host.appendChild(header);
+
+        const bounds = getGridVisibleBounds(host, windowBounds);
+        expect(bounds.top).toBe(header.getBoundingClientRect().bottom);
+        expect(bounds.bottom).toBe(100 + 500);
+
+        host.remove();
     });
 });

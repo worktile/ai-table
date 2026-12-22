@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
@@ -31,6 +31,8 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
     isSelectAll = input(false);
 
     maxHeight = input<number>(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+
+    private resizedMaxHeight = signal<number | undefined>(undefined);
 
     private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
 
@@ -70,12 +72,18 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.flushPendingValue();
     }
 
+    /** 窗口 resize 后由外部更新编辑态最大高度 */
+    setMaxHeight(maxHeight: number) {
+        this.resizedMaxHeight.set(maxHeight);
+        this.updateStyle();
+    }
+
     updateStyle() {
         if (this.inRecordDetail()) {
             this.fitContentHeight();
             return;
         }
-        this.adjustElementHeight('textarea', true, undefined, this.maxHeight());
+        this.adjustElementHeight('textarea', true, undefined, this.resizedMaxHeight() ?? this.maxHeight());
     }
 
     private setupResizeObserver() {

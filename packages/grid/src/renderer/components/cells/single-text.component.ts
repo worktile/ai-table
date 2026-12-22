@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, OnDestroy, signal, untracked } from '@angular/core';
 import {
     AI_TABLE_CELL,
     AI_TABLE_CELL_BORDER,
@@ -19,7 +19,13 @@ import {
     DEFAULT_TEXT_VERTICAL_ALIGN_MIDDLE,
     DEFAULT_WRAP_TEXT_MAX_ROW
 } from '../../../constants';
-import { calculateTextEditorPopoverPosition, generateTargetName, getGridVisibleBounds, setExpandCellInfo } from '../../../utils';
+import {
+    calculateTextEditorPopoverPosition,
+    generateTargetName,
+    getGridVisibleBounds,
+    observeViewportResize,
+    setExpandCellInfo
+} from '../../../utils';
 import { AITableFieldType, isUndefinedOrNull } from '@ai-table/utils';
 import { TextConfig } from 'konva/lib/shapes/Text';
 import { AITableTextComponent } from '../text.component';
@@ -57,7 +63,7 @@ import { drawer } from '../../drawers/drawer';
     imports: [AITableTextComponent, KoShape, KoContainer, AITableScrollableGroup],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class AITableCellText extends CoverCellBase {
+export class AITableCellText extends CoverCellBase implements OnDestroy {
     static override fieldType = AITableFieldType.text;
 
     cellName = computed(() => {
@@ -69,8 +75,22 @@ export class AITableCellText extends CoverCellBase {
         });
     });
 
+    private stopObservingViewportResize: (() => void) | null = null;
+
+    private resizeTick = signal(0);
+
     constructor() {
         super();
+        effect(() => {
+            const isExpand = this.isExpand();
+            const container = this.config()?.coordinate.container;
+            untracked(() => {
+                this.stopObservingViewportResize?.();
+                this.stopObservingViewportResize = isExpand
+                    ? observeViewportResize(() => this.resizeTick.update((v) => v + 1), container)
+                    : null;
+            });
+        });
         effect(() => {
             const height = this.height();
             const offsetY = this.expandOffsetY();
@@ -84,7 +104,12 @@ export class AITableCellText extends CoverCellBase {
         });
     }
 
+    ngOnDestroy() {
+        this.stopObservingViewportResize?.();
+    }
+
     expandPosition = computed(() => {
+        this.resizeTick();
         const { render, aiTable, coordinate, recordId } = this.config()!;
         const container = coordinate.container;
         const rowIndex = aiTable.context?.visibleRowsIndexMap().get(recordId!) ?? 0;

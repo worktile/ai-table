@@ -39,6 +39,67 @@ function getWindowVisibleBounds(): VisibleBounds {
     };
 }
 
+export function observeViewportResize(callback: () => void, container?: HTMLElement | null): () => void {
+    if (typeof window === 'undefined') {
+        return () => {};
+    }
+    let rafId: number | null = null;
+    const handler = () => {
+        if (rafId === null) {
+            rafId = requestAnimationFrame(() => {
+                rafId = null;
+                callback();
+            });
+        }
+    };
+    window.addEventListener('resize', handler);
+    window.visualViewport?.addEventListener('resize', handler);
+    window.visualViewport?.addEventListener('scroll', handler);
+    const resizeObserver = container && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handler) : null;
+    if (container) {
+        resizeObserver?.observe(container);
+    }
+    return () => {
+        window.removeEventListener('resize', handler);
+        window.visualViewport?.removeEventListener('resize', handler);
+        window.visualViewport?.removeEventListener('scroll', handler);
+        resizeObserver?.disconnect();
+        if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+    };
+}
+
+/** 查看态 coordinate.container 是 .ai-table-grid-view；DOM 表格没有该节点，回退到自身宿主 */
+export function resolveGridBoundsContainer(element?: HTMLElement | null): HTMLElement | null {
+    if (!element) {
+        return null;
+    }
+    return (
+        element.closest<HTMLElement>('.ai-table-grid-view') ??
+        element.closest<HTMLElement>('.ai-table-dom-grid') ??
+        element.closest<HTMLElement>('.ai-table-grid') ??
+        element
+    );
+}
+
+function isCanvasGridContainer(container: HTMLElement): boolean {
+    return container.classList.contains('ai-table-grid-view') || !!container.querySelector('.ai-table-grid-view');
+}
+
+function getGridChromeInsets(container: HTMLElement, containerRect: DOMRect): { top: number; bottom: number } {
+    if (isCanvasGridContainer(container)) {
+        return {
+            top: AI_TABLE_FIELD_HEAD_HEIGHT,
+            bottom: AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT
+        };
+    }
+    const header = container.querySelector<HTMLElement>('.grid-header');
+    const top = header ? Math.max(0, header.getBoundingClientRect().bottom - containerRect.top) : 0;
+    return { top, bottom: 0 };
+}
+
 export function getGridVisibleBounds(
     container?: HTMLElement | null,
     windowBounds: VisibleBounds = getWindowVisibleBounds()
@@ -47,9 +108,10 @@ export function getGridVisibleBounds(
         return windowBounds;
     }
     const rect = container.getBoundingClientRect();
+    const insets = getGridChromeInsets(container, rect);
     return {
-        top: Math.max(rect.top + AI_TABLE_FIELD_HEAD_HEIGHT, windowBounds.top),
-        bottom: Math.min(rect.bottom - AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT, windowBounds.bottom)
+        top: Math.max(rect.top + insets.top, windowBounds.top),
+        bottom: Math.min(rect.bottom - insets.bottom, windowBounds.bottom)
     };
 }
 
