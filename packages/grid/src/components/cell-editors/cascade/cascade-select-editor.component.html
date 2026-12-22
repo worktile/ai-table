@@ -1,32 +1,23 @@
-<thy-select
-    [(ngModel)]="modelValue"
+<thy-cascader
+    [thyOptions]="cascaderOptions()"
+    [thyHasBackdrop]="false"
+    [thyMultiple]="isMultiple"
+    [thyIsOnlySelectLeaf]="isOnlySelectLeaf"
     [thyAutoExpand]="autoFocus()"
-    [thyAllowClear]="true"
     [thyPlaceholder]="''"
     [thyPreset]="preset()"
-    [thyMode]="settings().is_multiple ? 'multiple' : ''"
-    (ngModelChange)="onModelChange()"
-    (thyOnExpandStatusChange)="onOpenChange($event)"
+    [thyLabelRender]="labelRender"
+    (thyChange)="onCascaderChange($event)"
+    (thyExpandStatusChange)="onOpenChange($event)"
     thySize="lg"
 >
-    <ng-template #selectedDisplay let-option>
-        <select-option
-            [field]="field()"
-            [displayOption]="option"
-            [displayText]="getOptionDisplayText(option?._id)"
-        ></select-option>
+    <ng-template #labelRender let-labels="labels" let-selectedOptions="selectedOptions">
+        @if (getLastSelectedOption(selectedOptions); as selectedOption) {
+            <select-option
+                [field]="field()"
+                [displayOption]="selectedOption"
+                [displayText]="getSelectedDisplayText(labels, selectedOption)"
+            ></select-option>
+        }
     </ng-template>
-    @for (item of displayNodes(); track item.node._id) {
-        <thy-option
-            [thyValue]="item.node._id"
-            [thyDisabled]="!isNodeSelectable(item.node)"
-            [thyRawValue]="item.node"
-            [thyShowOptionCustom]="true"
-            [thyLabelText]="getOptionDisplayText(item.node._id)"
-        >
-            <div class="ai-cascade-select-option" [style.paddingLeft.px]="(item.depth - 1) * 16">
-                <select-option [field]="field()" [displayOption]="item.node"></select-option>
-            </div>
-        </thy-option>
-    }
-</thy-select>
+</thy-cascader>

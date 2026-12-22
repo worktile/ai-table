@@ -1,20 +1,35 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, computed } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { ThyFormModule } from 'ngx-tethys/form';
-import { ThySelect, ThySelectModule } from 'ngx-tethys/select';
-import { ThyOption } from 'ngx-tethys/shared';
-import { ThyTooltipModule } from 'ngx-tethys/tooltip';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, inject, viewChild } from '@angular/core';
+import { ThyCascader, ThyCascaderModule, ThyCascaderOption } from 'ngx-tethys/cascader';
 import { AITableSelectOptionStyle, CascadeSelectSettings } from '@ai-table/utils';
 import { AITableQueries } from '../../../core';
 import { AITableSelectField } from '../../../types';
 import {
     buildCascadeOptionTree,
+    CascadeOptionNode,
     collectCascadeOptionDisplayNodes,
     getCascadeOptionDisplayText,
+    getCascadeOptionPathIds,
     isCascadeOptionSelectable
 } from '../../../utils/field/cascade-option';
 import { SelectOptionComponent } from '../../cell-views/select/option.component';
 import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
+
+interface CascadeCascaderOption extends ThyCascaderOption {
+    _id: string;
+    text: string;
+    children?: CascadeCascaderOption[];
+}
+
+function toCascaderOption(node: CascadeOptionNode): CascadeCascaderOption {
+    const children = node.children?.map(toCascaderOption) || [];
+    return {
+        ...node,
+        value: node._id,
+        label: node.text,
+        isLeaf: children.length === 0,
+        children
+    };
+}
 
 @Component({
     selector: 'cascade-select-cell-editor',
@@ -23,7 +38,7 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
     host: {
         class: 'd-block h-100 select-cell-editor cascade-select-cell-editor'
     },
-    imports: [ThySelect, ThyOption, ThyTooltipModule, SelectOptionComponent, ThyFormModule, FormsModule, ThySelectModule]
+    imports: [ThyCascaderModule, SelectOptionComponent]
 })
 export class CascadeSelectCellEditorComponent
     extends AbstractEditCellEditor<string[] | string, AITableSelectField>
@@ -33,16 +48,34 @@ export class CascadeSelectCellEditorComponent
         return (this.field().settings || {}) as CascadeSelectSettings;
     });
 
+    private optionTree = computed(() => {
+        return buildCascadeOptionTree(this.settings().options || []);
+    });
+
     displayNodes = computed(() => {
-        return collectCascadeOptionDisplayNodes(buildCascadeOptionTree(this.settings().options || []));
+        return collectCascadeOptionDisplayNodes(this.optionTree());
+    });
+
+    cascaderOptions = computed(() => {
+        return this.optionTree().map(toCascaderOption);
     });
 
     preset = computed(() => {
         return this.settings().is_multiple && this.settings().option_style === AITableSelectOptionStyle.tag ? 'tag' : '';
     });
 
+    cascaderValue: string[] | string[][] = [];
+
+    cascader = viewChild(ThyCascader);
+
+    private cdr = inject(ChangeDetectorRef);
+
     get isMultiple() {
         return !!this.settings().is_multiple;
+    }
+
+    get isOnlySelectLeaf() {
+        return this.settings().allow_select_parent !== true;
     }
 
     override ngOnInit(): void {
@@ -55,9 +88,12 @@ export class CascadeSelectCellEditorComponent
             }
             return value || [];
         })();
+        this.cascaderValue = this.getCascaderValue(this.modelValue);
     }
 
     ngAfterViewInit(): void {
+        this.cascader()?.writeValue(this.cascaderValue);
+        this.cdr.detectChanges();
         setTimeout(() => {
             this.updateStyle();
         });
@@ -72,6 +108,32 @@ export class CascadeSelectCellEditorComponent
             return '';
         }
         return getCascadeOptionDisplayText(this.field(), optionId);
+    }
+
+    getLastSelectedOption(selectedOptions?: CascadeCascaderOption[] | null): CascadeCascaderOption | null {
+        return selectedOptions?.length ? selectedOptions[selectedOptions.length - 1] : null;
+    }
+
+    getSelectedDisplayText(labels?: string[] | null, selectedOption?: CascadeCascaderOption | null): string {
+        if (!labels?.length) {
+            return selectedOption ? this.getOptionDisplayText(selectedOption._id) : '';
+        }
+        if (this.settings().show_parent === true) {
+            return labels.join(' / ');
+        }
+        return labels[labels.length - 1] || (selectedOption ? this.getOptionDisplayText(selectedOption._id) : '');
+    }
+
+    onCascaderChange(value: string[] | string[][] | null | undefined): void {
+        if (this.isMultiple) {
+            const paths = Array.isArray(value) ? (value as string[][]) : [];
+            this.modelValue = paths.map((path) => path?.[path.length - 1]).filter((id): id is string => !!id);
+        } else {
+            const path = Array.isArray(value) ? (value as string[]) : [];
+            this.modelValue = (path[path.length - 1] || null) as any;
+        }
+        this.cascaderValue = value || (this.isMultiple ? [] : []);
+        this.onModelChange();
     }
 
     onOpenChange(value: boolean): void {
@@ -104,5 +166,15 @@ export class CascadeSelectCellEditorComponent
         this.adjustElementHeight('.form-control', false, () => {
             this.thyPopoverRef?.updatePosition();
         });
+    }
+
+    private getCascaderValue(value: string[] | string | null | undefined): string[] | string[][] {
+        if (this.isMultiple) {
+            const values = Array.isArray(value) ? value : [];
+            return values
+                .map((id) => getCascadeOptionPathIds(this.optionTree(), id))
+                .filter((path) => path.length > 0);
+        }
+        return typeof value === 'string' && value ? getCascadeOptionPathIds(this.optionTree(), value) : [];
     }
 }
