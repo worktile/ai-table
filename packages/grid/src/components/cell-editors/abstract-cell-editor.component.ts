@@ -4,6 +4,7 @@ import { AITable, AITableQueries } from '../../core';
 import { AITableField, AITableReferences, UpdateFieldValueOptions } from '@ai-table/utils';
 import { AI_TABLE_RECORD_HEIGHT_LEVELS } from '../../constants';
 import { coerceBooleanProperty } from 'ngx-tethys/util';
+import type { AITableCellEditorPanelConfig } from '../../types/grid';
 
 @Component({
     selector: 'abstract-edit-cell',
@@ -11,6 +12,8 @@ import { coerceBooleanProperty } from 'ngx-tethys/util';
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableField = AITableField> implements OnInit {
+    static editorPanelConfig: AITableCellEditorPanelConfig = {};
+
     @Input({ required: true }) aiTable!: AITable;
 
     @Input({ required: true }) fieldId!: string;

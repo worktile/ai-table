@@ -22,6 +22,13 @@ import { AbstractEditCellEditor } from '../components';
 import { ThySlideConfig } from 'ngx-tethys/slide';
 import { AITableFieldSettingBase } from '../components/field-setting/field-setting-base.component';
 
+export interface AITableCellEditorPanelConfig {
+    /** 弹层随内容撑高，并按视口锁定弹出方向 */
+    autoSize?: boolean;
+    /** 滚轮留给编辑器内部滚动，不转交给表格 */
+    scrollInsideEditor?: boolean;
+}
+
 export interface AITableGridCellRenderSchema<
     TR extends AITableReferences = AITableReferences,
     TEditorValue = unknown,

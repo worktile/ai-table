@@ -7,7 +7,7 @@ import { debounceTime, fromEvent, Subject } from 'rxjs';
 import { AbstractEditCellEditor } from '../components';
 import { GRID_CELL_EDITOR_MAP } from '../components/cell-editors';
 import { AITable } from '../core';
-import { AITableContextMenuOptions, AITableGridCellRenderSchema, AITableOpenEditOptions } from '../types';
+import { AITableCellEditorPanelConfig, AITableContextMenuOptions, AITableGridCellRenderSchema, AITableOpenEditOptions } from '../types';
 import {
     closeEditingCell,
     closeExpendCell,
@@ -83,17 +83,24 @@ export class AITableGridEventService {
             });
     }
 
+    private getEditorPanelConfig(component: unknown): AITableCellEditorPanelConfig {
+        return (component as { editorPanelConfig?: AITableCellEditorPanelConfig } | undefined)?.editorPanelConfig ?? {};
+    }
+
     private getEditorComponent(type: AITableFieldType | string) {
         const filedRenderSchema = this.aiFieldRenderers && this.aiFieldRenderers[type];
         if (filedRenderSchema && filedRenderSchema.editor) {
             return {
                 component: filedRenderSchema.editor,
-                isInternalComponent: false
+                isInternalComponent: false,
+                editorPanelConfig: this.getEditorPanelConfig(filedRenderSchema.editor)
             };
         }
+        const component = GRID_CELL_EDITOR_MAP[type];
         return {
-            component: GRID_CELL_EDITOR_MAP[type],
-            isInternalComponent: true
+            component,
+            isInternalComponent: true,
+            editorPanelConfig: this.getEditorPanelConfig(component)
         };
     }
 
@@ -102,27 +109,27 @@ export class AITableGridEventService {
         const fieldId = cellDom.getAttribute('fieldId')!;
         const recordId = cellDom.getAttribute('recordId')!;
         const fieldType = this.aiTable.fieldsMap()[fieldId].type;
-        const { component } = this.getEditorComponent(fieldType);
+        const { component, editorPanelConfig } = this.getEditorComponent(fieldType);
         const originPosition = {
             x: x - 1,
             y: y + 1,
             width: width + 2,
             height: height + 2
         };
-        const isTextEditor = fieldType === AITableFieldType.text || fieldType === AITableFieldType.richText;
+        const autoSize = !!editorPanelConfig.autoSize;
         const boundsContainer = resolveGridBoundsContainer(cellDom);
-        const textEditorOffset = -(height + 4);
-        const popoverOptions = isTextEditor
-            ? this.getCellPopoverOptions(originPosition, getGridVisibleBounds(boundsContainer), textEditorOffset)
+        const autoSizeOffset = -(height + 4);
+        const popoverOptions = autoSize
+            ? this.getCellPopoverOptions(originPosition, getGridVisibleBounds(boundsContainer), autoSizeOffset)
             : undefined;
         const ref = this.thyPopover.open(component, {
             origin: cellDom,
             originPosition,
             width: width + 1 + 'px',
-            height: !!isTextEditor ? undefined : height + 2 + 'px',
-            minHeight: !!isTextEditor ? originPosition.height : undefined,
+            height: autoSize ? undefined : height + 2 + 'px',
+            minHeight: autoSize ? originPosition.height : undefined,
             placement: popoverOptions ? popoverOptions.placement : 'top',
-            offset: popoverOptions ? popoverOptions.offset : textEditorOffset,
+            offset: popoverOptions ? popoverOptions.offset : autoSizeOffset,
             minWidth: width,
             initialState: {
                 fieldId: fieldId,
@@ -206,10 +213,10 @@ export class AITableGridEventService {
     openCellEditor(aiTable: AITable, options: AITableOpenEditOptions) {
         const { container, recordId, fieldId, references } = options;
         const fieldType = this.aiTable.fieldsMap()[fieldId].type;
-        const { component, isInternalComponent } = this.getEditorComponent(fieldType);
+        const { component, isInternalComponent, editorPanelConfig } = this.getEditorComponent(fieldType);
         const offsetOriginPosition = this.getOriginPosition(aiTable, options);
-        const isTextEditor = fieldType === AITableFieldType.text || fieldType === AITableFieldType.richText;
-        const popoverOptions = isTextEditor ? this.getCellPopoverOptions(offsetOriginPosition, getGridVisibleBounds(container)) : undefined;
+        const autoSize = !!editorPanelConfig.autoSize;
+        const popoverOptions = autoSize ? this.getCellPopoverOptions(offsetOriginPosition, getGridVisibleBounds(container)) : undefined;
 
         setEditingCell(aiTable, { path: [recordId, fieldId] });
         closeExpendCell(this.aiTable);
@@ -219,8 +226,8 @@ export class AITableGridEventService {
                 origin: container!,
                 originPosition: offsetOriginPosition,
                 width: offsetOriginPosition.width + 'px',
-                height: !!isTextEditor ? undefined : offsetOriginPosition.height + 'px',
-                minHeight: !!isTextEditor ? offsetOriginPosition.height : undefined,
+                height: autoSize ? undefined : offsetOriginPosition.height + 'px',
+                minHeight: autoSize ? offsetOriginPosition.height : undefined,
                 minWidth: offsetOriginPosition.width + 'px',
                 placement: popoverOptions ? popoverOptions.placement : 'bottom',
                 offset: -offsetOriginPosition.height,
@@ -261,8 +268,7 @@ export class AITableGridEventService {
                 this.cellEditorPopoverRef.componentInstance.elementRef.nativeElement,
                 'wheel'
             ).subscribe((event: WheelEvent) => {
-                const field = aiTable.fieldsMap()[fieldId];
-                if (field.type === AITableFieldType.text || field.type === AITableFieldType.richText) {
+                if (editorPanelConfig.scrollInsideEditor) {
                     return;
                 }
                 event.preventDefault();
@@ -337,7 +343,7 @@ export class AITableGridEventService {
         return ref;
     }
 
-    /** 根据单元格位置计算文本/富文本编辑弹层的展开方向、placement 与 offset */
+    /** 根据单元格位置计算可撑高编辑弹层的展开方向、placement 与 offset */
     private getCellPopoverOptions(
         originPosition: { y: number; height: number },
         bounds: ReturnType<typeof getGridVisibleBounds>,

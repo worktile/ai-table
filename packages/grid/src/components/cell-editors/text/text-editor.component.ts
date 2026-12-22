@@ -4,6 +4,7 @@ import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
 import { AI_TABLE_CELL_TEXT_MAX_HEIGHT } from '../../../constants';
 import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
+import type { AITableCellEditorPanelConfig } from '../../../types/grid';
 
 @Component({
     selector: 'text-cell-editor',
@@ -28,6 +29,11 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
     }
 })
 export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit, OnDestroy {
+    static override editorPanelConfig: AITableCellEditorPanelConfig = {
+        autoSize: true,
+        scrollInsideEditor: true
+    };
+
     isSelectAll = input(false);
 
     maxHeight = input<number>(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
