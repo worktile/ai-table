@@ -5,14 +5,13 @@ import {
     AI_TABLE_ACTION_COMMON_SIZE,
     AI_TABLE_CELL,
     AI_TABLE_CELL_EDIT,
-    AI_TABLE_CELL_PADDING,
     AI_TABLE_ROW_HEIGHT,
     AI_TABLE_TEXT_LINE_HEIGHT,
     Colors,
     DEFAULT_FONT_SIZE,
     EditPath
 } from '../../../constants';
-import { generateTargetName } from '../../../utils';
+import { generateTargetName, getRichTextCoverTextMaxWidth } from '../../../utils';
 import { AITableActionIconConfig } from '../../../types';
 import { AITableFieldType, isUndefinedOrNull } from '@ai-table/utils';
 import { AITableActionIcon } from '../action-icon.component';
@@ -44,7 +43,7 @@ export class AITableCellRichText extends CoverCellBase {
                 return;
             }
             textRender = textRender.replace(/\r|\n/g, ' ');
-            const textMaxWidth = columnWidth - AI_TABLE_CELL_PADDING - AI_TABLE_ACTION_COMMON_RIGHT_PADDING - AI_TABLE_ACTION_COMMON_SIZE;
+            const textMaxWidth = getRichTextCoverTextMaxWidth(columnWidth);
             return {
                 x,
                 y: (AI_TABLE_ROW_HEIGHT - DEFAULT_FONT_SIZE * AI_TABLE_TEXT_LINE_HEIGHT) / 2,

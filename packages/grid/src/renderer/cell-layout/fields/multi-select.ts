@@ -191,6 +191,8 @@ export class MultiSelectLayout extends CellBaseLayout {
         return {
             width: itemWidth,
             height: AI_TABLE_OPTION_ITEM_HEIGHT,
+            source: itemValue,
+            isEllipsis: !!textAtom.isEllipsis,
             renderAtoms
         } as AITableCellItemRenderInfo;
     }

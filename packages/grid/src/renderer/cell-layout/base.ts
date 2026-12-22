@@ -200,7 +200,7 @@ export abstract class CellBaseLayout<T extends AITableCellItemRenderInfo = AITab
     }
 
     getTextAtom(str: string, textMaxTextWidth: number | undefined, fontSize: number) {
-        const { text, textWidth } = drawer.textEllipsis({
+        const { text, textWidth, isEllipsis } = drawer.textEllipsis({
             text: str,
             maxWidth: textMaxTextWidth,
             fontSize: fontSize
@@ -215,7 +215,8 @@ export abstract class CellBaseLayout<T extends AITableCellItemRenderInfo = AITab
             textWidth: textWidth,
             textMaxTextWidth: textMaxTextWidth,
             fontSize: fontSize,
-            fillStyle: Colors.gray800
+            fillStyle: Colors.gray800,
+            isEllipsis
         };
     }
 }

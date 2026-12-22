@@ -18,6 +18,7 @@ export interface AITableRenderAtom {
     fontSize?: number;
     fillStyle?: string;
     alpha?: number;
+    isEllipsis?: boolean;
     // avatar
     uid?: string;
     url?: string;
