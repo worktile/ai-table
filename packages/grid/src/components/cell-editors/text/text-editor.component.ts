@@ -30,6 +30,8 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
 export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit, OnDestroy {
     isSelectAll = input(false);
 
+    maxHeight = input<number>(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+
     private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
 
     private committedValue = '';
@@ -73,7 +75,7 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
             this.fitContentHeight();
             return;
         }
-        this.adjustElementHeight('textarea', true, undefined, AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+        this.adjustElementHeight('textarea', true, undefined, this.maxHeight());
     }
 
     private setupResizeObserver() {

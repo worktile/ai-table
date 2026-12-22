@@ -1,0 +1,52 @@
+import { AI_TABLE_CELL_TEXT_MAX_HEIGHT, AI_TABLE_RECORD_HEIGHT_LEVELS } from '../constants';
+import { calculateTextEditorPopoverPosition } from './position';
+
+describe('calculateTextEditorPopoverPosition', () => {
+    const visibleBounds = { top: 0, bottom: 800 };
+    const cellHeight = 45;
+    const downThreshold = AI_TABLE_RECORD_HEIGHT_LEVELS.high;
+
+    it('单元格上边距视口底边大于查看层最大高度时向下展开', () => {
+        const cellTop = visibleBounds.bottom - downThreshold - 1;
+        const result = calculateTextEditorPopoverPosition(cellTop, cellHeight, visibleBounds);
+        expect(result.direction).toBe('bottom');
+        expect(result.maxHeight).toBe(Math.min(AI_TABLE_CELL_TEXT_MAX_HEIGHT, visibleBounds.bottom - cellTop));
+    });
+
+    it('单元格上边距视口底边小于查看层最大高度时向上展开', () => {
+        const cellTop = visibleBounds.bottom - downThreshold + 1;
+        const result = calculateTextEditorPopoverPosition(cellTop, cellHeight, visibleBounds);
+        expect(result.direction).toBe('top');
+        expect(result.maxHeight).toBe(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+    });
+
+    it('距离刚好等于阈值时向下展开，编辑最大高度等于查看层最大高度', () => {
+        const cellTop = visibleBounds.bottom - downThreshold;
+        const result = calculateTextEditorPopoverPosition(cellTop, cellHeight, visibleBounds);
+        expect(result.direction).toBe('bottom');
+        expect(result.maxHeight).toBe(AI_TABLE_RECORD_HEIGHT_LEVELS.high);
+    });
+
+    it('向下展开时编辑最大高度为单元格上边到视口底边，且不超过现有上限', () => {
+        const far = calculateTextEditorPopoverPosition(100, cellHeight, visibleBounds);
+        expect(far.direction).toBe('bottom');
+        expect(far.maxHeight).toBe(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+
+        const nearLimit = calculateTextEditorPopoverPosition(500, cellHeight, visibleBounds);
+        expect(nearLimit.direction).toBe('bottom');
+        expect(nearLimit.maxHeight).toBe(visibleBounds.bottom - 500);
+    });
+
+    it('向上展开时编辑最大高度不超过现有规定最大高度', () => {
+        const result = calculateTextEditorPopoverPosition(700, cellHeight, visibleBounds);
+        expect(result.direction).toBe('top');
+        expect(result.maxHeight).toBe(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+    });
+
+    it('考虑 visualViewport 的 offsetTop，查看与编辑使用同一套计算', () => {
+        const shifted = { top: 400, bottom: 1000 };
+        const cellTop = 800;
+        expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, shifted).direction).toBe('bottom');
+        expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, { top: 400, bottom: 980 }).direction).toBe('bottom');
+    });
+});

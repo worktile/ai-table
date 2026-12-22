@@ -4,7 +4,7 @@ import {
     AI_TABLE_CELL_BORDER,
     AI_TABLE_CELL_LINE_BORDER,
     AI_TABLE_CELL_PADDING,
-    AI_TABLE_CELL_TEXT_MAX_HEIGHT,
+    AI_TABLE_RECORD_HEIGHT_LEVELS,
     AI_TABLE_ROW_BLANK_HEIGHT,
     AI_TABLE_ROW_HEIGHT,
     AI_TABLE_TEXT_LINE_HEIGHT,
@@ -19,7 +19,7 @@ import {
     DEFAULT_TEXT_VERTICAL_ALIGN_MIDDLE,
     DEFAULT_WRAP_TEXT_MAX_ROW
 } from '../../../constants';
-import { generateTargetName, setExpandCellInfo } from '../../../utils';
+import { calculateTextEditorPopoverPosition, generateTargetName, getGridVisibleBounds, setExpandCellInfo } from '../../../utils';
 import { AITableFieldType, isUndefinedOrNull } from '@ai-table/utils';
 import { TextConfig } from 'konva/lib/shapes/Text';
 import { AITableTextComponent } from '../text.component';
@@ -33,7 +33,7 @@ import { drawer } from '../../drawers/drawer';
     template: `
         <ko-group>
             @if (isExpand()) {
-                <ko-group>
+                <ko-group [config]="expandGroupConfig()">
                     <ko-group #rootGroup>
                         <ai-table-scrollable-group [config]="scrollConfig()" [contentTemplate]="contentGroup" [parentContainer]="rootGroup">
                             <ko-group #contentGroup>
@@ -77,11 +77,29 @@ export class AITableCellText extends CoverCellBase {
                 untracked(() => {
                     const { render, aiTable } = this.config()!;
                     const { columnWidth } = render;
-                    setExpandCellInfo(aiTable, { width: columnWidth, height });
+                    setExpandCellInfo(aiTable, { width: columnWidth, height, offsetY: this.expandOffsetY() });
                 });
             }
         });
     }
+
+    expandPosition = computed(() => {
+        const { render, aiTable, coordinate, recordId } = this.config()!;
+        const container = coordinate.container;
+        const rowIndex = aiTable.context?.visibleRowsIndexMap().get(recordId!) ?? 0;
+        const scrollTop = aiTable.context?.scrollState().scrollTop ?? 0;
+        const cellTop = (container?.getBoundingClientRect().top ?? 0) + coordinate.getRowOffset(rowIndex) - scrollTop;
+        return calculateTextEditorPopoverPosition(cellTop, render.rowHeight, getGridVisibleBounds(container));
+    });
+
+    expandOffsetY = computed(() => {
+        const { rowHeight } = this.config()!.render;
+        return this.expandPosition().direction === 'top' ? -(this.height() - rowHeight) : 0;
+    });
+
+    expandGroupConfig = computed(() => {
+        return { y: this.expandOffsetY() };
+    });
 
     expandBorderConfig = computed(() => {
         const { render, field, recordId, readonly, isExpand } = this.config()!;
@@ -173,10 +191,24 @@ export class AITableCellText extends CoverCellBase {
 
     height = computed(() => {
         const { height } = this.expandTextBounds() || { height: 0 };
-        return Math.min(
+        const desiredHeight = Math.min(
             Math.max(height, this.config()!.render.rowHeight - AI_TABLE_CELL_LINE_BORDER || AI_TABLE_ROW_BLANK_HEIGHT),
-            AI_TABLE_CELL_TEXT_MAX_HEIGHT
+            AI_TABLE_RECORD_HEIGHT_LEVELS.high
         );
+        if (this.expandPosition().direction === 'top') {
+            const { coordinate, aiTable, recordId } = this.config()!;
+            const container = coordinate.container;
+            const rowIndex = aiTable.context?.visibleRowsIndexMap().get(recordId!) ?? 0;
+            const scrollTop = aiTable.context?.scrollState().scrollTop ?? 0;
+            const cellBottom =
+                (container?.getBoundingClientRect().top ?? 0) +
+                coordinate.getRowOffset(rowIndex) -
+                scrollTop +
+                this.config()!.render.rowHeight;
+            const availableUp = Math.max(this.config()!.render.rowHeight, cellBottom - getGridVisibleBounds(container).top);
+            return Math.min(desiredHeight, availableUp);
+        }
+        return desiredHeight;
     });
 
     startY = computed(() => {

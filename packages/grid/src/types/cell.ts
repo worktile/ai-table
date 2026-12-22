@@ -71,6 +71,7 @@ export interface AITableCellInfo {
     path: AIRecordFieldIdPath | null;
     width?: number;
     height?: number;
+    offsetY?: number;
 }
 
 export interface AITableCellStyle {

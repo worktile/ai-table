@@ -1,9 +1,77 @@
-import { AI_TABLE_BLANK, AI_TABLE_CELL_ACTIVE_BORDER_WIDTH, AI_TABLE_OFFSET } from '../constants';
+import {
+    AI_TABLE_BLANK,
+    AI_TABLE_CELL_ACTIVE_BORDER_WIDTH,
+    AI_TABLE_CELL_TEXT_MAX_HEIGHT,
+    AI_TABLE_FIELD_HEAD_HEIGHT,
+    AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT,
+    AI_TABLE_OFFSET,
+    AI_TABLE_RECORD_HEIGHT_LEVELS
+} from '../constants';
 import { AITable, Coordinate, RendererContext } from '../core';
 import { AITableAreaType } from '../types';
 import { getTargetName } from './common';
 import { scrollMax } from './visible-range';
 import { AITableField } from '@ai-table/utils';
+
+export type TextEditorPopoverDirection = 'top' | 'bottom';
+
+export interface TextEditorPopoverPosition {
+    direction: TextEditorPopoverDirection;
+    maxHeight: number;
+}
+
+export interface VisibleBounds {
+    top: number;
+    bottom: number;
+}
+
+function getWindowVisibleBounds(): VisibleBounds {
+    const visualViewport = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (visualViewport) {
+        return {
+            top: visualViewport.offsetTop,
+            bottom: visualViewport.offsetTop + visualViewport.height
+        };
+    }
+    return {
+        top: 0,
+        bottom: typeof window !== 'undefined' ? window.innerHeight : 0
+    };
+}
+
+export function getGridVisibleBounds(
+    container?: HTMLElement | null,
+    windowBounds: VisibleBounds = getWindowVisibleBounds()
+): VisibleBounds {
+    if (!container) {
+        return windowBounds;
+    }
+    const rect = container.getBoundingClientRect();
+    return {
+        top: Math.max(rect.top + AI_TABLE_FIELD_HEAD_HEIGHT, windowBounds.top),
+        bottom: Math.min(rect.bottom - AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT, windowBounds.bottom)
+    };
+}
+
+export function calculateTextEditorPopoverPosition(
+    cellTop: number,
+    cellHeight: number,
+    visibleBounds: VisibleBounds = getWindowVisibleBounds(),
+    viewerMaxHeight: number = AI_TABLE_RECORD_HEIGHT_LEVELS.high,
+    editorMaxHeight: number = AI_TABLE_CELL_TEXT_MAX_HEIGHT
+): TextEditorPopoverPosition {
+    const height = Math.max(0, cellHeight || 0);
+    const spaceBelowCellTop = visibleBounds.bottom - cellTop;
+    const downThreshold = viewerMaxHeight;
+    const direction: TextEditorPopoverDirection = spaceBelowCellTop < downThreshold ? 'top' : 'bottom';
+    const availableDown = spaceBelowCellTop;
+    const rawMaxHeight = direction === 'bottom' ? Math.min(editorMaxHeight, availableDown) : editorMaxHeight;
+    const safeMaxHeight = Number.isFinite(rawMaxHeight) ? rawMaxHeight : editorMaxHeight;
+    return {
+        direction,
+        maxHeight: Math.max(height, safeMaxHeight)
+    };
+}
 
 export const getMousePosition = (
     aiTable: AITable,
