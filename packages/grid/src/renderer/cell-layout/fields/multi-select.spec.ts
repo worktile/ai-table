@@ -68,4 +68,29 @@ describe('MultiSelectLayout cascade cell text', () => {
         const rects = layout.renderAtoms.filter((atom) => atom.type === AITableRenderAtomType.rect);
         expect(rects.filter((atom) => atom.fillStyle === Colors.primary).length).toBeGreaterThanOrEqual(2);
     });
+
+    it('选项渲染信息应保留 source 与 isEllipsis', () => {
+        const field = {
+            _id: 'f1',
+            name: '多选',
+            type: AITableFieldType.select,
+            settings: {
+                is_multiple: true,
+                option_style: AITableSelectOptionStyle.text,
+                options: [{ _id: 'o1', text: '这是一段会被截断的很长很长很长很长的选项文案' }]
+            }
+        } as AITableField;
+        const layout = new MultiSelectLayout(
+            {
+                field,
+                transformValue: ['o1'],
+                columnWidth: 60,
+                rowHeight: 44
+            } as AITableRender,
+            {}
+        );
+
+        expect(layout.renderItems[0].source).toBe('o1');
+        expect(layout.renderItems[0].isEllipsis).toBe(true);
+    });
 });

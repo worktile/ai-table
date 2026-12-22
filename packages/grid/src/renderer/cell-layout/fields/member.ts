@@ -11,7 +11,7 @@ import { AITableAvatarSize, AITableCellItemRenderInfo, AITableCellLayout, AITabl
 import { AITableRenderAtom, AITableRenderAtomType } from '../../../types/atom';
 import { CellBaseLayout } from '../base';
 import { MemberSettings } from '@ai-table/utils';
-import { getAvatarBgColor, getAvatarShortName } from '../../../utils';
+import { getAvatarBgColor, getAvatarShortName } from '../../../utils/cell';
 
 export class MemberLayout extends CellBaseLayout {
     constructor(render: AITableRender, cellLayoutOption: AITableCellLayout = {}) {
@@ -82,6 +82,7 @@ export class MemberLayout extends CellBaseLayout {
         let itemWidth = 0;
         const userInfo = this.references?.members[itemValue] || {};
         const { uid, display_name, avatar } = userInfo;
+        let isEllipsis = false;
         if (hasText) {
             renderAtoms.push({
                 type: AITableRenderAtomType.avatar,
@@ -95,6 +96,8 @@ export class MemberLayout extends CellBaseLayout {
             const textX = AITableAvatarSize.size24 + AI_TABLE_MEMBER_ITEM_AVATAR_MARGIN_RIGHT;
             const textWidth = containerMaxWidth - textX;
             const textAtom = this.getTextAtom(display_name || '', textWidth, DEFAULT_FONT_SIZE);
+            isEllipsis = !!textAtom.isEllipsis;
+            itemWidth = textX + (textAtom.width || 0);
             renderAtoms.push({
                 ...textAtom,
                 type: AITableRenderAtomType.text,
@@ -117,6 +120,8 @@ export class MemberLayout extends CellBaseLayout {
         return {
             width: itemWidth,
             height: AITableAvatarSize.size24,
+            source: itemValue,
+            isEllipsis,
             renderAtoms
         } as AITableCellItemRenderInfo;
     }

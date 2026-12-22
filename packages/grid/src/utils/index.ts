@@ -23,3 +23,4 @@ export * from './drag-fill';
 export * from './record';
 export * from './group';
 export * from './field-description';
+export * from './cell-overflow-tooltip';

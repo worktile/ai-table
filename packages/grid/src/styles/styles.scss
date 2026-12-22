@@ -182,7 +182,7 @@
         }
     }
 
-    .ai-table-field-head-tooltip-host {
+    .ai-table-tooltip-host {
         position: absolute;
         pointer-events: none;
         z-index: 1;
@@ -282,7 +282,7 @@
     }
 }
 
-.thy-tooltip.ai-table-field-description-tooltip {
+.thy-tooltip.ai-table-tooltip-pre-wrap {
     .thy-tooltip-content {
         white-space: pre-wrap;
     }
