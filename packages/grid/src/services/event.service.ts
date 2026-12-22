@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ThyAbstractInternalOverlayRef } from 'ngx-tethys/core';
 import { ThyPopover, ThyPopoverRef } from 'ngx-tethys/popover';
 import { debounceTime, fromEvent, Subject } from 'rxjs';
-import { AbstractEditCellEditor, TextCellEditorComponent } from '../components';
+import { AbstractEditCellEditor } from '../components';
 import { GRID_CELL_EDITOR_MAP } from '../components/cell-editors';
 import { AITable } from '../core';
 import { AITableContextMenuOptions, AITableGridCellRenderSchema, AITableOpenEditOptions } from '../types';
@@ -151,7 +151,7 @@ export class AITableGridEventService {
                 );
                 this.lockCellPopoverPosition(ref, options.placement, options.offset);
                 (ref as ThyAbstractInternalOverlayRef<any, any, any>).getOverlayRef().updatePosition();
-                (ref.componentInstance as TextCellEditorComponent).setMaxHeight(options.position.maxHeight);
+                (ref.componentInstance as AbstractEditCellEditor<any>).resize({ maxHeight: options.position.maxHeight });
             }, boundsContainer);
             ref?.afterClosed().subscribe(() => stopObservingResize());
         }
@@ -252,7 +252,7 @@ export class AITableGridEventService {
                 (overlayRef.getConfig().positionStrategy as FlexibleConnectedPositionStrategy).setOrigin(originPosition);
                 this.lockCellPopoverPosition(ref, currentOptions.placement, currentOptions.offset);
                 overlayRef.updatePosition();
-                (ref.componentInstance as TextCellEditorComponent).setMaxHeight(currentOptions.position.maxHeight);
+                ref.componentInstance.resize({ maxHeight: currentOptions.position.maxHeight });
             }, container);
         }
 

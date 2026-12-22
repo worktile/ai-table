@@ -72,9 +72,10 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.flushPendingValue();
     }
 
-    /** 窗口 resize 后由外部更新编辑态最大高度 */
-    setMaxHeight(maxHeight: number) {
-        this.resizedMaxHeight.set(maxHeight);
+    override resize(options?: { maxHeight?: number }): void {
+        if (options?.maxHeight != null) {
+            this.resizedMaxHeight.set(options.maxHeight);
+        }
         this.updateStyle();
     }
 

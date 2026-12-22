@@ -72,6 +72,8 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
         this.thyPopoverRef?.close();
     }
 
+    resize(_options?: { maxHeight?: number }): void {}
+
     /**
      * 调整高度
      * @param selector 选择器
