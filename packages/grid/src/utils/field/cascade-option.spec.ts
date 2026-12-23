@@ -6,6 +6,7 @@ import {
     flattenCascadeOptionTree,
     getCascadeOptionDisplayText,
     getCascadeOptionDisplayTextMap,
+    getCascadeOptionPathIds,
     getLastCascadeDescendantId,
     isCascadeCustomColorEnabled,
     isCascadeOptionSelectable,
@@ -98,6 +99,14 @@ describe('cascade option parent settings', () => {
         expect(getCascadeOptionDisplayText(showParentField, 'c1')).toBe('父/子');
         expect(getCascadeOptionDisplayText(showParentField, 'p1')).toBe('父');
         expect(getCascadeOptionDisplayText(showParentField, 'missing')).toBe('');
+    });
+
+    it('按节点查找从根到当前节点的路径，节点不存在时返回空数组', () => {
+        const tree = buildCascadeOptionTree((cascadeField().settings as CascadeSelectSettings).options);
+        expect(getCascadeOptionPathIds(tree, 'p1')).toEqual(['p1']);
+        expect(getCascadeOptionPathIds(tree, 'c1')).toEqual(['p1', 'c1']);
+        expect(getCascadeOptionPathIds(tree, 'c1-1')).toEqual(['p1', 'c1', 'c1-1']);
+        expect(getCascadeOptionPathIds(tree, 'missing')).toEqual([]);
     });
 
     it('新增子级输入锚点位于父节点最后一个后代之后', () => {

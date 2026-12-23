@@ -111,6 +111,23 @@ export function collectCascadeOptionDisplayNodes(nodes: CascadeOptionNode[], dep
     return result;
 }
 
+export function getCascadeOptionPathIds(nodes: CascadeOptionNode[], optionId: string): string[] {
+    const findPath = (items: CascadeOptionNode[], path: string[]): string[] | null => {
+        for (const item of items) {
+            const nextPath = [...path, item._id];
+            if (item._id === optionId) {
+                return nextPath;
+            }
+            const childPath = findPath(item.children || [], nextPath);
+            if (childPath) {
+                return childPath;
+            }
+        }
+        return null;
+    };
+    return findPath(nodes, []) || [];
+}
+
 export function getCascadeOptionDepth(nodes: CascadeOptionNode[], optionId: string, depth: number = 1): number {
     for (const node of nodes) {
         if (node._id === optionId) {
