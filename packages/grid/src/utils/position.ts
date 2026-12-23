@@ -11,7 +11,7 @@ import { AITable, Coordinate, RendererContext } from '../core';
 import { AITableAreaType } from '../types';
 import { getTargetName } from './common';
 import { scrollMax } from './visible-range';
-import { AITableField } from '@ai-table/utils';
+import { AIRecordFieldIdPath, AITableField } from '@ai-table/utils';
 
 export type TextEditorPopoverDirection = 'top' | 'bottom';
 
@@ -26,18 +26,75 @@ export interface VisibleBounds {
     bottom: number;
 }
 
-function getWindowVisibleBounds(): VisibleBounds {
+export interface VisibleRect extends VisibleBounds {
+    left: number;
+    right: number;
+}
+
+function getWindowVisibleRect(): VisibleRect {
     const visualViewport = typeof window !== 'undefined' ? window.visualViewport : null;
     if (visualViewport) {
         return {
             top: visualViewport.offsetTop,
-            bottom: visualViewport.offsetTop + visualViewport.height
+            bottom: visualViewport.offsetTop + visualViewport.height,
+            left: visualViewport.offsetLeft,
+            right: visualViewport.offsetLeft + visualViewport.width
         };
     }
     return {
         top: 0,
-        bottom: typeof window !== 'undefined' ? window.innerHeight : 0
+        bottom: typeof window !== 'undefined' ? window.innerHeight : 0,
+        left: 0,
+        right: typeof window !== 'undefined' ? window.innerWidth : 0
     };
+}
+
+export function isRectIntersecting(rect: VisibleRect, bounds: VisibleRect): boolean {
+    return rect.bottom > bounds.top && rect.top < bounds.bottom && rect.right > bounds.left && rect.left < bounds.right;
+}
+
+export function isCellVisibleInViewport(
+    aiTable: AITable,
+    coordinate: Coordinate,
+    cell: AIRecordFieldIdPath,
+    container: HTMLElement
+): boolean {
+    const cellIndex = AITable.getCellIndex(aiTable, cell);
+    if (!cellIndex || !aiTable.context) {
+        return false;
+    }
+
+    const { rowIndex, columnIndex } = cellIndex;
+    const { x, y, width, height } = coordinate.getCellRect(rowIndex, columnIndex);
+    const { scrollLeft, scrollTop } = aiTable.context.scrollState();
+    const containerRect = container.getBoundingClientRect();
+    const isFrozenColumn = columnIndex < coordinate.frozenColumnCount;
+    const cellLeft = containerRect.left + x - (isFrozenColumn ? 0 : scrollLeft);
+    const cellTop = containerRect.top + y - scrollTop;
+    const gridRect = getGridVisibleRect(container);
+    const frozenWidth = coordinate.getColumnOffset(coordinate.frozenColumnCount);
+    const bounds: VisibleRect = isFrozenColumn
+        ? {
+              ...gridRect,
+              left: Math.max(containerRect.left + coordinate.columnInitSize, gridRect.left),
+              right: Math.min(containerRect.left + frozenWidth, gridRect.right)
+          }
+        : {
+              ...gridRect,
+              left: Math.max(containerRect.left + frozenWidth, gridRect.left)
+          };
+
+    return isRectIntersecting({ left: cellLeft, top: cellTop, right: cellLeft + width, bottom: cellTop + height }, bounds);
+}
+
+/** DOM 单元格是否仍与表格可视区、窗口视口相交 */
+export function isDomCellVisibleInViewport(cellDom: HTMLElement, container?: HTMLElement | null): boolean {
+    const boundsContainer = container ?? resolveGridBoundsContainer(cellDom);
+    const rect = cellDom.getBoundingClientRect();
+    return isRectIntersecting(
+        { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
+        getGridVisibleRect(boundsContainer)
+    );
 }
 
 export function observeViewportResize(callback: () => void, container?: HTMLElement | null): () => void {
@@ -103,7 +160,7 @@ function getGridChromeInsets(container: HTMLElement, containerRect: DOMRect): { 
 
 export function getGridVisibleBounds(
     container?: HTMLElement | null,
-    windowBounds: VisibleBounds = getWindowVisibleBounds()
+    windowBounds: VisibleBounds = getWindowVisibleRect()
 ): VisibleBounds {
     if (!container) {
         return windowBounds;
@@ -116,10 +173,26 @@ export function getGridVisibleBounds(
     };
 }
 
+/** 表格可视区：纵向扣表头/统计区，并与窗口视口相交 */
+export function getGridVisibleRect(container?: HTMLElement | null): VisibleRect {
+    const windowRect = getWindowVisibleRect();
+    const vertical = getGridVisibleBounds(container, windowRect);
+    if (!container) {
+        return windowRect;
+    }
+    const rect = container.getBoundingClientRect();
+    return {
+        top: vertical.top,
+        bottom: vertical.bottom,
+        left: Math.max(rect.left, windowRect.left),
+        right: Math.min(rect.right, windowRect.right)
+    };
+}
+
 export function calculateTextEditorPopoverPosition(
     cellTop: number,
     cellHeight: number,
-    visibleBounds: VisibleBounds = getWindowVisibleBounds(),
+    visibleBounds: VisibleBounds = getWindowVisibleRect(),
     viewerMaxHeight: number = AI_TABLE_RECORD_HEIGHT_LEVELS.high,
     editorMaxHeight: number = AI_TABLE_CELL_TEXT_MAX_HEIGHT
 ): TextEditorPopoverPosition {

@@ -4,7 +4,13 @@ import {
     AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT,
     AI_TABLE_RECORD_HEIGHT_LEVELS
 } from '../constants';
-import { calculateTextEditorPopoverPosition, getGridVisibleBounds, resolveGridBoundsContainer } from './position';
+import {
+    calculateTextEditorPopoverPosition,
+    getGridVisibleBounds,
+    getGridVisibleRect,
+    isRectIntersecting,
+    resolveGridBoundsContainer
+} from './position';
 
 describe('calculateTextEditorPopoverPosition', () => {
     const visibleBounds = { top: 0, bottom: 800 };
@@ -158,5 +164,38 @@ describe('resolveGridBoundsContainer / getGridVisibleBounds', () => {
         expect(bounds.bottom).toBe(100 + 500);
 
         host.remove();
+    });
+});
+
+describe('getGridVisibleRect / isRectIntersecting', () => {
+    function appendFixedBox(className: string, top: number, left: number, width: number, height: number) {
+        const el = document.createElement('div');
+        el.className = className;
+        el.style.cssText = `position:fixed;top:${top}px;left:${left}px;width:${width}px;height:${height}px;`;
+        document.body.appendChild(el);
+        return el;
+    }
+
+    it('canvas 容器返回与窗口相交后的二维可视区', () => {
+        const view = appendFixedBox('ai-table-grid-view', 100, 40, 400, 500);
+        const rect = view.getBoundingClientRect();
+        const bounds = getGridVisibleRect(view);
+
+        const windowBottom = window.visualViewport ? window.visualViewport.offsetTop + window.visualViewport.height : window.innerHeight;
+        const windowRight = window.visualViewport ? window.visualViewport.offsetLeft + window.visualViewport.width : window.innerWidth;
+        expect(bounds.top).toBe(Math.max(100 + AI_TABLE_FIELD_HEAD_HEIGHT, window.visualViewport?.offsetTop ?? 0));
+        expect(bounds.bottom).toBe(Math.min(100 + 500 - AI_TABLE_FIELD_STAT_CONTAINER_HEIGHT, windowBottom));
+        expect(bounds.left).toBe(Math.max(rect.left, window.visualViewport?.offsetLeft ?? 0));
+        expect(bounds.right).toBe(Math.min(rect.right, windowRight));
+
+        view.remove();
+    });
+
+    it('部分露出算相交，边贴边不算相交', () => {
+        const bounds = { top: 40, bottom: 200, left: 20, right: 180 };
+
+        expect(isRectIntersecting({ top: 180, bottom: 220, left: 40, right: 80 }, bounds)).toBe(true);
+        expect(isRectIntersecting({ top: 200, bottom: 240, left: 40, right: 80 }, bounds)).toBe(false);
+        expect(isRectIntersecting({ top: 60, bottom: 90, left: 180, right: 220 }, bounds)).toBe(false);
     });
 });

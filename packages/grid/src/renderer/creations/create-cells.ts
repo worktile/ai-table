@@ -38,7 +38,7 @@ export const createCells = (config: AITableCellsDrawerConfig) => {
     recordLayout.initCtx(ctx as CanvasRenderingContext2D);
     groupLayout.initCtx(ctx as CanvasRenderingContext2D);
 
-    const coverCell = getCoverCell(aiTable);
+    const coverCell = getCoverCell(aiTable, coordinate);
 
     const frozenColumnCount = aiTable.context?.frozenColumnCount() || 1;
 

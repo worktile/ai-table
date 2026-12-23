@@ -92,6 +92,7 @@ export class AITableCellText extends CoverCellBase implements OnDestroy {
             });
         });
         effect(() => {
+            this.expandWritebackKey();
             const height = this.height();
             const offsetY = this.expandOffsetY();
             if (this.isExpand()) {
@@ -107,6 +108,11 @@ export class AITableCellText extends CoverCellBase implements OnDestroy {
     ngOnDestroy() {
         this.stopObservingViewportResize?.();
     }
+
+    private expandWritebackKey = computed(() => {
+        const config = this.config();
+        return `${config?.recordId ?? ''}:${config?.field._id ?? ''}:${config?.render.columnWidth ?? ''}`;
+    });
 
     expandPosition = computed(() => {
         this.resizeTick();

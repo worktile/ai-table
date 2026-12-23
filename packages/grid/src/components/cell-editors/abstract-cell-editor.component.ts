@@ -49,7 +49,12 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
     protected minHeight = 24;
 
     ngOnInit(): void {
-        this.modelValue = AITableQueries.getFieldValue(this.aiTable, [this.record()._id, this.field()._id]);
+        const record = this.record();
+        const field = this.field();
+        if (!record || !field) {
+            return;
+        }
+        this.modelValue = AITableQueries.getFieldValue(this.aiTable, [record._id, field._id]);
     }
 
     applyContainerClass(className: string): void {
@@ -60,13 +65,18 @@ export abstract class AbstractEditCellEditor<TValue, TFieldType extends AITableF
     }
 
     update() {
-        if (this.modelValue === AITableQueries.getFieldValue(this.aiTable, [this.record()._id, this.field()._id])) {
+        const record = this.record();
+        const field = this.field();
+        if (!record || !field) {
+            return;
+        }
+        if (this.modelValue === AITableQueries.getFieldValue(this.aiTable, [record._id, field._id])) {
             return;
         }
         this.updateFieldValues.emit([
             {
                 value: this.modelValue,
-                path: [this.record()._id, this.field()._id]
+                path: [record._id, field._id]
             }
         ]);
     }

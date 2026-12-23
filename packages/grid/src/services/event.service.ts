@@ -16,6 +16,8 @@ import {
     getEditorSpace,
     calculateTextEditorPopoverPosition,
     getGridVisibleBounds,
+    isCellVisibleInViewport,
+    isDomCellVisibleInViewport,
     observeViewportResize,
     resolveGridBoundsContainer,
     setEditingCell
@@ -147,8 +149,22 @@ export class AITableGridEventService {
         if (popoverOptions) {
             this.lockCellPopoverPosition(ref, popoverOptions.placement, popoverOptions.offset);
         }
-        if (popoverOptions && ref) {
+        if (ref) {
             const stopObservingResize = observeViewportResize(() => {
+                if (
+                    this.closeEditorIfUnavailable({
+                        recordId,
+                        fieldId,
+                        isVisible: () => isDomCellVisibleInViewport(cellDom, boundsContainer),
+                        close: () => ref.close(),
+                        stopObservingResize
+                    })
+                ) {
+                    return;
+                }
+                if (!popoverOptions) {
+                    return;
+                }
                 const rect = cellDom.getBoundingClientRect();
                 const currentOriginPosition = { x: rect.x - 1, y: rect.y + 1, width: rect.width + 2, height: rect.height + 2 };
                 const options = this.getCellPopoverOptions(
@@ -162,7 +178,7 @@ export class AITableGridEventService {
                 overlayRef.updatePosition();
                 (ref.componentInstance as AbstractEditCellEditor<any>).resize({ maxHeight: options.position.maxHeight });
             }, boundsContainer);
-            ref?.afterClosed().subscribe(() => stopObservingResize());
+            ref.afterClosed().subscribe(() => stopObservingResize());
         }
         return ref;
     }
@@ -172,7 +188,11 @@ export class AITableGridEventService {
         const { scrollState } = aiTable.context!;
         const { rowHeight, columnCount } = coordinate;
         const cell: AIRecordFieldIdPath = [recordId, fieldId];
-        const { rowIndex, columnIndex } = AITable.getCellIndex(aiTable, cell)!;
+        const cellIndex = AITable.getCellIndex(aiTable, cell);
+        if (!cellIndex) {
+            return null;
+        }
+        const { rowIndex, columnIndex } = cellIndex;
         const originX = coordinate.getColumnOffset(columnIndex);
         const originY = coordinate.getRowOffset(rowIndex);
         const columnWidth = coordinate.getColumnWidth(columnIndex);
@@ -217,6 +237,9 @@ export class AITableGridEventService {
         const fieldType = this.aiTable.fieldsMap()[fieldId].type;
         const { component, isInternalComponent, editorPanelConfig } = this.getEditorComponent(fieldType);
         const offsetOriginPosition = this.getOriginPosition(aiTable, options);
+        if (!offsetOriginPosition) {
+            return null;
+        }
         const autoSize = !!editorPanelConfig.autoSize;
         const popoverOptions = autoSize ? this.getCellPopoverOptions(offsetOriginPosition, getGridVisibleBounds(container)) : undefined;
 
@@ -251,11 +274,19 @@ export class AITableGridEventService {
             }) ?? null;
 
         let stopObservingResize: (() => void) | undefined;
-        if (this.cellEditorPopoverRef && popoverOptions) {
+        if (this.cellEditorPopoverRef) {
             const ref = this.cellEditorPopoverRef;
-            this.lockCellPopoverPosition(ref, popoverOptions.placement, popoverOptions.offset);
+            if (popoverOptions) {
+                this.lockCellPopoverPosition(ref, popoverOptions.placement, popoverOptions.offset);
+            }
             stopObservingResize = observeViewportResize(() => {
-                const originPosition = this.getOriginPosition(aiTable, options);
+                if (this.closeCanvasEditorIfUnavailable(aiTable, options, stopObservingResize)) {
+                    return;
+                }
+                if (!popoverOptions) {
+                    return;
+                }
+                const originPosition = this.getOriginPosition(aiTable, options)!;
                 const currentOptions = this.getCellPopoverOptions(originPosition, getGridVisibleBounds(container));
                 const overlayRef = (ref as ThyAbstractInternalOverlayRef<any, any, any>).getOverlayRef();
                 (overlayRef.getConfig().positionStrategy as FlexibleConnectedPositionStrategy).setOrigin(originPosition);
@@ -279,7 +310,10 @@ export class AITableGridEventService {
                     deltaY: event.deltaY,
                     shiftKey: event.shiftKey,
                     callback: () => {
-                        const originPosition = this.getOriginPosition(aiTable, options);
+                        if (this.closeCanvasEditorIfUnavailable(aiTable, options) || !this.cellEditorPopoverRef) {
+                            return;
+                        }
+                        const originPosition = this.getOriginPosition(aiTable, options)!;
                         const positionStrategy = (this.cellEditorPopoverRef as ThyAbstractInternalOverlayRef<any, any, any>)
                             .getOverlayRef()
                             .getConfig().positionStrategy as FlexibleConnectedPositionStrategy;
@@ -345,7 +379,40 @@ export class AITableGridEventService {
         return ref;
     }
 
-    /** 根据单元格位置计算可撑高编辑弹层的展开方向、placement 与 offset */
+    private closeCanvasEditorIfUnavailable(
+        aiTable: AITable,
+        options: Pick<AITableOpenEditOptions, 'container' | 'coordinate' | 'recordId' | 'fieldId'>,
+        stopObservingResize?: () => void
+    ) {
+        const { container, coordinate, recordId, fieldId } = options;
+        return this.closeEditorIfUnavailable({
+            aiTable,
+            recordId,
+            fieldId,
+            isVisible: () =>
+                !!container && !!coordinate && isCellVisibleInViewport(aiTable, coordinate, [recordId, fieldId], container),
+            close: () => this.closeCellEditor(),
+            stopObservingResize
+        });
+    }
+
+    private closeEditorIfUnavailable(options: {
+        aiTable?: AITable;
+        recordId: string;
+        fieldId: string;
+        isVisible: () => boolean;
+        close: () => void;
+        stopObservingResize?: () => void;
+    }) {
+        const aiTable = options.aiTable ?? this.aiTable;
+        if (AITable.getCellIndex(aiTable, [options.recordId, options.fieldId]) && options.isVisible()) {
+            return false;
+        }
+        options.stopObservingResize?.();
+        options.close();
+        return true;
+    }
+
     private getCellPopoverOptions(
         originPosition: { y: number; height: number },
         bounds: ReturnType<typeof getGridVisibleBounds>,
@@ -353,9 +420,7 @@ export class AITableGridEventService {
     ) {
         const position = calculateTextEditorPopoverPosition(originPosition.y, originPosition.height, bounds);
         const cellBottom = originPosition.y + originPosition.height;
-        // 向上展开且单元格底边超出可视区时，弹层改锚到可视区底边，与可用高度使用同一锚点
-        const resolvedOffset =
-            position.direction === 'top' && cellBottom > bounds.bottom ? -position.anchorOffset : offset;
+        const resolvedOffset = position.direction === 'top' && cellBottom > bounds.bottom ? -position.anchorOffset : offset;
         return {
             position,
             placement: position.direction,
@@ -388,8 +453,9 @@ export class AITableGridEventService {
                       offsetY: offset,
                       panelClass: 'thy-popover-bottom'
                   };
-        positionStrategy.withPositions([position]).withLockedPosition(true).withPush(false);
+        positionStrategy.withPositions([position]).withLockedPosition(true).withPush(true);
         overlayRef.overlayElement.style.maxHeight = 'none';
         overlayRef.overlayElement.style.flexShrink = '0';
+        overlayRef.updatePosition();
     }
 }

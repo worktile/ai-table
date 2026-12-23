@@ -119,5 +119,10 @@ export class AITableCoverCellEntry {
         return result;
     });
 
-    coverCell = computed(() => getCoverCell(this.config().aiTable));
+    coverCell = computed(() => {
+        const { aiTable, coordinate } = this.config();
+        aiTable.context?.scrollState();
+        aiTable.context?.containerRect();
+        return getCoverCell(aiTable, coordinate);
+    });
 }
