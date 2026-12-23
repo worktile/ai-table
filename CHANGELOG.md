@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.8](https://github.com/worktile/ai-table/compare/0.7.7...0.7.8) (2026-12-23)
+
+
+### Bug Fixes
+
+* #WIK-17101 单元格内容过长缺少 tooltip ([#911](https://github.com/worktile/ai-table/issues/911)) ([52217bd](https://github.com/worktile/ai-table/commit/52217bd8eaf579cf3fa5c60abea01d6a6244c5b6)), closes [#WIK-17101](https://github.com/worktile/ai-table/issues/WIK-17101)
+
+
+### Features
+
+* #WIK-20281 级联单元格编辑器使用级联面板样式 ([e25614d](https://github.com/worktile/ai-table/commit/e25614de6ac5715e9f54bf38497698959b59b000)), closes [#WIK-20281](https://github.com/worktile/ai-table/issues/WIK-20281)
+* #WIK-20281 级联单元格编辑器使用级联面板样式 ([641429c](https://github.com/worktile/ai-table/commit/641429c0d617b851647e34b653d1c3e716fe9443)), closes [#WIK-20281](https://github.com/worktile/ai-table/issues/WIK-20281)
+* #WIK-20308 #WIK-20309 文本编辑高度与弹出位置动态调整 ([#915](https://github.com/worktile/ai-table/issues/915)) ([5bb0cd5](https://github.com/worktile/ai-table/commit/5bb0cd5cd176b0ffa621a17fd5d6fe72675ab647)), closes [#WIK-20308](https://github.com/worktile/ai-table/issues/WIK-20308) [#WIK-20309](https://github.com/worktile/ai-table/issues/WIK-20309)
+
+
+
 ## [0.7.7](https://github.com/worktile/ai-table/compare/0.7.6...0.7.7) (2026-12-21)
 
 
