@@ -1346,16 +1346,31 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     }
 
     private bindScrollBarScroll() {
-        fromEvent<WheelEvent>(this.horizontalBarRef()!.nativeElement, 'scroll', { passive: true })
+        const horizontalBar = this.horizontalBarRef()!.nativeElement;
+        const verticalBar = this.verticalBarRef()!.nativeElement;
+
+        fromEvent<Event>(horizontalBar, 'scroll', { passive: true })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((e) => {
                 this.horizontalScroll(e);
             });
 
-        fromEvent<WheelEvent>(this.verticalBarRef()!.nativeElement, 'scroll', { passive: true })
+        fromEvent<Event>(verticalBar, 'scroll', { passive: true })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((e) => {
                 this.verticalScroll(e);
+            });
+
+        fromEvent<WheelEvent>(horizontalBar, 'wheel', { passive: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.aiTableGridEventService.closeCellEditor();
+            });
+
+        fromEvent<WheelEvent>(verticalBar, 'wheel', { passive: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.aiTableGridEventService.closeCellEditor();
             });
     }
 
