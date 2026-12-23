@@ -5,6 +5,9 @@
 .grid-cell-editor {
     border: 2px solid variables.$primary;
     box-sizing: border-box;
+    &.has-text-cell {
+        flex-shrink: 0;
+    }
     &.has-text-cell,
     &.has-select-cell {
         border: none;

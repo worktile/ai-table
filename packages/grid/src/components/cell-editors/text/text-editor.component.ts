@@ -1,8 +1,10 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, input, OnDestroy, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyInputDirective } from 'ngx-tethys/input';
 import { ThyAutofocusDirective, ThyEnterDirective } from 'ngx-tethys/shared';
+import { AI_TABLE_CELL_TEXT_MAX_HEIGHT } from '../../../constants';
 import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
+import type { AITableCellEditorPanelConfig } from '../../../types/grid';
 
 @Component({
     selector: 'text-cell-editor',
@@ -27,7 +29,16 @@ import { AbstractEditCellEditor } from '../abstract-cell-editor.component';
     }
 })
 export class TextCellEditorComponent extends AbstractEditCellEditor<string> implements AfterViewInit, OnDestroy {
+    static override editorPanelConfig: AITableCellEditorPanelConfig = {
+        autoSize: true,
+        scrollInsideEditor: true
+    };
+
     isSelectAll = input(false);
+
+    maxHeight = input<number>(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+
+    private resizedMaxHeight = signal<number | undefined>(undefined);
 
     private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('textarea');
 
@@ -67,12 +78,19 @@ export class TextCellEditorComponent extends AbstractEditCellEditor<string> impl
         this.flushPendingValue();
     }
 
+    override resize(options?: { maxHeight?: number }): void {
+        if (options?.maxHeight != null) {
+            this.resizedMaxHeight.set(options.maxHeight);
+        }
+        this.updateStyle();
+    }
+
     updateStyle() {
         if (this.inRecordDetail()) {
             this.fitContentHeight();
             return;
         }
-        this.adjustElementHeight('textarea', true);
+        this.adjustElementHeight('textarea', true, undefined, this.resizedMaxHeight() ?? this.maxHeight());
     }
 
     private setupResizeObserver() {

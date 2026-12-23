@@ -51,7 +51,7 @@ export class AITableFillHandle {
         const [expandRecordId, expandFieldId] = aiTable.expendCell()?.path || [null, null];
 
         const cellHeight =
-            expandRecordId === recordId && expandFieldId === fieldId && aiTable.expendCell()?.height
+            expandRecordId === recordId && expandFieldId === fieldId && aiTable.expendCell()?.height && !aiTable.expendCell()?.offsetY
                 ? aiTable.expendCell()?.height
                     ? aiTable.expendCell()!.height! + AI_TABLE_CELL_LINE_BORDER
                     : coordinate.rowInitSize

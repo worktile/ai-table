@@ -1,13 +1,21 @@
-import { AITable } from '../core';
+import { AIRecordFieldIdPath } from '@ai-table/utils';
+import { AITable, Coordinate } from '../core';
 import { ComponentMap } from '../renderer/components/cells/cells';
 import { getDetailByTargetName } from './common';
+import { isCellVisibleInViewport } from './position';
 
-export function getCoverCell(aiTable: AITable) {
+/** 原单元格是否仍与表格可视区相交。展开层上移后的残留区域不计入。 */
+function isCoverCellVisible(aiTable: AITable, coordinate: Coordinate, cellPath: AIRecordFieldIdPath): boolean {
+    return !!coordinate.container && isCellVisibleInViewport(aiTable, coordinate, cellPath, coordinate.container);
+}
+
+export function getCoverCell(aiTable: AITable, coordinate?: Coordinate) {
     const pointPosition = aiTable.context!.pointPosition();
     let fieldId;
     let recordId;
     const expandCellPath = aiTable.expendCell()?.path;
-    if (expandCellPath) {
+    const expandCellVisible = !!expandCellPath && (!coordinate || isCoverCellVisible(aiTable, coordinate, expandCellPath));
+    if (expandCellPath && expandCellVisible) {
         fieldId = expandCellPath[1];
         recordId = expandCellPath[0];
     } else {
@@ -20,6 +28,9 @@ export function getCoverCell(aiTable: AITable) {
         }
     }
     if (!recordId || !fieldId) {
+        return;
+    }
+    if (coordinate && !isCoverCellVisible(aiTable, coordinate, [recordId, fieldId])) {
         return;
     }
     const record = aiTable.recordsMap()[recordId!];
@@ -37,7 +48,7 @@ export function getCoverCell(aiTable: AITable) {
         field,
         recordId,
         fieldId,
-        isExpand: !!expandCellPath,
+        isExpand: expandCellVisible && expandCellPath?.[0] === recordId && expandCellPath?.[1] === fieldId,
         renderComponentDefinition
     };
 }

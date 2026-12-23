@@ -92,7 +92,6 @@ import {
     clearCoverCell,
     setActiveCell,
     setSelection,
-    setExpandCellInfo,
     TextMeasure,
     resolveCellOverflowTooltip
 } from './utils';
@@ -480,6 +479,16 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
             const isEditingOrExpanding = !!this.aiTable.editingCell()?.path || !!this.aiTable.expendCell()?.path;
             if (isEditingOrExpanding) {
                 untracked(() => this.hideTooltip());
+            }
+        });
+
+        effect(() => {
+            const editingPath = this.aiTable.editingCell()?.path;
+            if (!editingPath || !this.aiTable.context) {
+                return;
+            }
+            if (!AITable.isCellVisible(this.aiTable, editingPath)) {
+                untracked(() => this.aiTableGridEventService.closeCellEditor());
             }
         });
     }
@@ -1053,19 +1062,46 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         const fieldType = field.type;
         if (DBL_CLICK_EDIT_TYPE.includes(fieldType as AITableFieldType)) {
             setTimeout(() => {
-                this.aiTableGridEventService.openCellEditor(this.aiTable, {
-                    viewContainerRef: this.viewContainerRef,
-                    container: this.containerElement(),
-                    coordinate: this.coordinate(),
-                    fieldId: fieldId!,
-                    recordId: recordId!,
-                    references: this.aiReferences(),
-                    updateFieldValues: (value: UpdateFieldValueOptions[]) => {
-                        this.aiUpdateFieldValues.emit(value);
-                    }
-                });
+                this.openCellEditorAfterScrollIntoView(recordId!, fieldId!);
             }, 0);
         }
+    }
+
+    private openCellEditorAfterScrollIntoView(recordId: string, fieldId: string, isSelectAll?: boolean) {
+        const openEditor = () => {
+            this.aiTableGridEventService.openCellEditor(this.aiTable, {
+                viewContainerRef: this.viewContainerRef,
+                container: this.containerElement(),
+                coordinate: this.coordinate(),
+                fieldId,
+                recordId,
+                isSelectAll,
+                references: this.aiReferences(),
+                updateFieldValues: (value: UpdateFieldValueOptions[]) => {
+                    this.aiUpdateFieldValues.emit(value);
+                }
+            });
+        };
+
+        const cell: AIRecordFieldIdPath = [recordId, fieldId];
+        if (!AITable.getCellIndex(this.aiTable, cell)) {
+            return;
+        }
+
+        const { offsetX, offsetY } = this.coordinate().getCellIsFullRenderInfo(this.aiTable, cell);
+        if (offsetX !== 0 || offsetY !== 0) {
+            this.scrollAction({
+                deltaX: offsetX,
+                deltaY: offsetY,
+                shiftKey: false,
+                callback: () => {
+                    requestAnimationFrame(() => openEditor());
+                }
+            });
+            return;
+        }
+
+        openEditor();
     }
 
     scrollAction = (options: ScrollActionOptions) => {
@@ -1310,16 +1346,31 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
     }
 
     private bindScrollBarScroll() {
-        fromEvent<WheelEvent>(this.horizontalBarRef()!.nativeElement, 'scroll', { passive: true })
+        const horizontalBar = this.horizontalBarRef()!.nativeElement;
+        const verticalBar = this.verticalBarRef()!.nativeElement;
+
+        fromEvent<Event>(horizontalBar, 'scroll', { passive: true })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((e) => {
                 this.horizontalScroll(e);
             });
 
-        fromEvent<WheelEvent>(this.verticalBarRef()!.nativeElement, 'scroll', { passive: true })
+        fromEvent<Event>(verticalBar, 'scroll', { passive: true })
             .pipe(takeUntilDestroyed(this.destroyRef))
             .subscribe((e) => {
                 this.verticalScroll(e);
+            });
+
+        fromEvent<WheelEvent>(horizontalBar, 'wheel', { passive: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.aiTableGridEventService.closeCellEditor();
+            });
+
+        fromEvent<WheelEvent>(verticalBar, 'wheel', { passive: true })
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+                this.aiTableGridEventService.closeCellEditor();
             });
     }
 
@@ -1552,9 +1603,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                             } else {
                                 clearCoverCell(this.aiTable);
                                 if (newField.type === AITableFieldType.text) {
-                                    setExpandCellInfo(this.aiTable, {
-                                        path: nextCellPath
-                                    });
+                                    expandCell(this.aiTable, nextCellPath);
                                 }
                                 setSelection(this.aiTable, {
                                     selectedCells: new Set([nextCellPath.join(':')]),
@@ -1589,18 +1638,7 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
                 const field = activeCell && this.aiTable.fieldsMap()[activeCell[1]];
                 if (isKeyForInput && activeCell && field && field.type === AITableFieldType.text) {
                     const [recordId, fieldId] = activeCell;
-                    this.aiTableGridEventService.openCellEditor(this.aiTable, {
-                        viewContainerRef: this.viewContainerRef,
-                        container: this.containerElement(),
-                        coordinate: this.coordinate(),
-                        fieldId,
-                        recordId,
-                        isSelectAll: true,
-                        references: this.aiReferences(),
-                        updateFieldValues: (value: UpdateFieldValueOptions[]) => {
-                            this.aiUpdateFieldValues.emit(value);
-                        }
-                    });
+                    this.openCellEditorAfterScrollIntoView(recordId, fieldId, true);
                     event.preventDefault();
                 }
             });
