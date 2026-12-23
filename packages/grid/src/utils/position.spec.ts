@@ -71,6 +71,35 @@ describe('calculateTextEditorPopoverPosition', () => {
         expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, shifted).direction).toBe('bottom');
         expect(calculateTextEditorPopoverPosition(cellTop, cellHeight, { top: 400, bottom: 980 }).direction).toBe('bottom');
     });
+
+    it('向上展开且单元格完整可见时，锚点仍在单元格底边', () => {
+        const result = calculateTextEditorPopoverPosition(700, cellHeight, visibleBounds);
+        expect(result.direction).toBe('top');
+        expect(result.anchorOffset).toBe(cellHeight);
+        expect(result.maxHeight).toBe(AI_TABLE_CELL_TEXT_MAX_HEIGHT);
+    });
+
+    (
+        [
+            { label: '中', rowHeight: AI_TABLE_RECORD_HEIGHT_LEVELS.medium },
+            { label: '高', rowHeight: AI_TABLE_RECORD_HEIGHT_LEVELS.high }
+        ] as const
+    ).forEach(({ label, rowHeight }) => {
+        it(`${label}行高下底部只露出一部分的单元格向上展开时，锚点和可用高度都按可视区底边计算`, () => {
+            const partialBounds = { top: 44, bottom: 364 };
+            const visibleStrip = 20;
+            const cellTop = partialBounds.bottom - visibleStrip;
+            const result = calculateTextEditorPopoverPosition(cellTop, rowHeight, partialBounds);
+
+            expect(cellTop + rowHeight).toBeGreaterThan(partialBounds.bottom);
+            expect(result.direction).toBe('top');
+            expect(result.anchorOffset).toBe(visibleStrip);
+            expect(result.maxHeight).toBe(
+                Math.min(AI_TABLE_CELL_TEXT_MAX_HEIGHT, Math.max(rowHeight, partialBounds.bottom - partialBounds.top))
+            );
+            expect(cellTop + result.anchorOffset).toBe(partialBounds.bottom);
+        });
+    });
 });
 
 describe('resolveGridBoundsContainer / getGridVisibleBounds', () => {

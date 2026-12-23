@@ -18,6 +18,7 @@ export type TextEditorPopoverDirection = 'top' | 'bottom';
 export interface TextEditorPopoverPosition {
     direction: TextEditorPopoverDirection;
     maxHeight: number;
+    anchorOffset: number;
 }
 
 export interface VisibleBounds {
@@ -123,16 +124,18 @@ export function calculateTextEditorPopoverPosition(
     editorMaxHeight: number = AI_TABLE_CELL_TEXT_MAX_HEIGHT
 ): TextEditorPopoverPosition {
     const height = Math.max(0, cellHeight || 0);
+    const cellBottom = cellTop + height;
     const spaceBelowCellTop = visibleBounds.bottom - cellTop;
-    const spaceAboveCellBottom = cellTop + height - visibleBounds.top;
     const downThreshold = viewerMaxHeight;
     const direction: TextEditorPopoverDirection = spaceBelowCellTop < downThreshold ? 'top' : 'bottom';
-    const availableSpace = direction === 'bottom' ? spaceBelowCellTop : spaceAboveCellBottom;
+    const upwardAnchorBottom = Math.min(cellBottom, visibleBounds.bottom);
+    const availableSpace = direction === 'bottom' ? spaceBelowCellTop : upwardAnchorBottom - visibleBounds.top;
     const rawMaxHeight = Math.min(editorMaxHeight, availableSpace);
     const safeMaxHeight = Number.isFinite(rawMaxHeight) ? rawMaxHeight : editorMaxHeight;
     return {
         direction,
-        maxHeight: Math.max(height, safeMaxHeight)
+        maxHeight: Math.max(height, safeMaxHeight),
+        anchorOffset: direction === 'top' ? Math.max(0, upwardAnchorBottom - cellTop) : height
     };
 }
 

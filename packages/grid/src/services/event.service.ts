@@ -352,10 +352,14 @@ export class AITableGridEventService {
         offset: number = -originPosition.height
     ) {
         const position = calculateTextEditorPopoverPosition(originPosition.y, originPosition.height, bounds);
+        const cellBottom = originPosition.y + originPosition.height;
+        // 向上展开且单元格底边超出可视区时，弹层改锚到可视区底边，与可用高度使用同一锚点
+        const resolvedOffset =
+            position.direction === 'top' && cellBottom > bounds.bottom ? -position.anchorOffset : offset;
         return {
             position,
             placement: position.direction,
-            offset
+            offset: resolvedOffset
         };
     }
 
