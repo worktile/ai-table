@@ -58,13 +58,13 @@ jobs:
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  PUBLISH_NPM_CLI="$(command -v npm)" pnpm run pub
+                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub
             - name: Publish-next
               if: startsWith(github.head_ref, 'release-auto-next-v')
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  PUBLISH_NPM_CLI="$(command -v npm)" pnpm run pub-next
+                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub-next
     publishExistingRelease:
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
         runs-on: ubuntu-latest
@@ -107,7 +107,7 @@ jobs:
                   node -e 'const { version } = require("./package.json"); if (version !== process.env.RELEASE_VERSION) throw new Error(`Tag version does not match package.json: ${version}`)'
                   if [ -f pnpm-lock.yaml ]; then
                       pnpm install --frozen-lockfile
-                      pnpm run build
+                      npm run build
                   else
                       npm ci --force
                       npm run build
@@ -115,12 +115,7 @@ jobs:
             - name: Publish missing versions
               env:
                   PUBLISH_DIST_DIR: release-source/dist
-              run: |
-                  if [ -x release-source/node_modules/.bin/tsx ]; then
-                      PUBLISH_NPM_CLI="$(command -v npm)" release-source/node_modules/.bin/tsx scripts/npm-publish.ts --resume
-                  else
-                      PUBLISH_NPM_CLI="$(command -v npm)" PUBLISH_DIST_DIR="$PWD/release-source/dist" pnpm --dir release-source exec tsx "$PWD/scripts/npm-publish.ts" --resume
-                  fi
+              run: PUBLISH_NPM_CLI="$(command -v npm)" release-source/node_modules/.bin/tsx scripts/npm-publish.ts --resume
     autoMerge:
         if: startsWith(github.head_ref, 'release-auto-')
         needs: [publish]

@@ -13,7 +13,7 @@ async function buildUtils() {
         console.log('------------------------------------------------------------------------------');
         console.log("Building entry point '@ai-table/utils'");
         console.log('------------------------------------------------------------------------------');
-        await execAsync('pnpm run build', { cwd: utilsPath });
+        await execAsync('npm run build', { cwd: utilsPath });
 
         console.log('✅ Utils package built successfully');
     } catch (error) {

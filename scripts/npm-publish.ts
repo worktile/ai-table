@@ -6,7 +6,7 @@ const packagesPath = resolve(process.env.PUBLISH_DIST_DIR ?? resolve(__dirname, 
 const { repository } = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
 const args = process.argv.slice(2);
 const publishArgs = ['publish', '--access=public'];
-// CI supplies the setup-node npm CLI. Under pnpm, npm's exec path points to pnpm.cjs, so only honor PUBLISH_NPM_CLI and fall back to the global npm CLI.
+// CI supplies the setup-node npm CLI. Only honor PUBLISH_NPM_CLI and fall back to the global npm CLI.
 const npmCli = process.env.PUBLISH_NPM_CLI;
 if (args.includes('--next')) {
     publishArgs.push('--tag', 'next');
