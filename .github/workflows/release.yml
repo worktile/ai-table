@@ -41,6 +41,10 @@ jobs:
               uses: actions/checkout@v4
               with:
                   ref: ${{ github.head_ref }}
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 11.29.1
             - name: Setup Node.js
               uses: actions/setup-node@v6
               with:
@@ -48,19 +52,19 @@ jobs:
                   registry-url: 'https://registry.npmjs.org'
                   package-manager-cache: false
             - name: Install dependencies
-              run: npm ci --force
+              run: pnpm install --frozen-lockfile
             - name: Publish
               if: startsWith(github.head_ref, 'release-auto-v')
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub
+                  PUBLISH_NPM_CLI="$(command -v npm)" pnpm run pub
             - name: Publish-next
               if: startsWith(github.head_ref, 'release-auto-next-v')
               run: |
                   git config user.name github-actions
                   git config user.email github-actions@github.com
-                  PUBLISH_NPM_CLI="$(command -v npm)" npm run pub-next
+                  PUBLISH_NPM_CLI="$(command -v npm)" pnpm run pub-next
     publishExistingRelease:
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
         runs-on: ubuntu-latest
@@ -87,6 +91,10 @@ jobs:
                   ref: refs/tags/${{ inputs.version }}
                   path: release-source
                   persist-credentials: false
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 11.29.1
             - name: Setup Node.js
               uses: actions/setup-node@v6
               with:
@@ -97,12 +105,22 @@ jobs:
               working-directory: release-source
               run: |
                   node -e 'const { version } = require("./package.json"); if (version !== process.env.RELEASE_VERSION) throw new Error(`Tag version does not match package.json: ${version}`)'
-                  npm ci --force
-                  npm run build
+                  if [ -f pnpm-lock.yaml ]; then
+                      pnpm install --frozen-lockfile
+                      pnpm run build
+                  else
+                      npm ci --force
+                      npm run build
+                  fi
             - name: Publish missing versions
               env:
                   PUBLISH_DIST_DIR: release-source/dist
-              run: PUBLISH_NPM_CLI="$(command -v npm)" release-source/node_modules/.bin/tsx scripts/npm-publish.ts --resume
+              run: |
+                  if [ -x release-source/node_modules/.bin/tsx ]; then
+                      PUBLISH_NPM_CLI="$(command -v npm)" release-source/node_modules/.bin/tsx scripts/npm-publish.ts --resume
+                  else
+                      PUBLISH_NPM_CLI="$(command -v npm)" PUBLISH_DIST_DIR="$PWD/release-source/dist" pnpm --dir release-source exec tsx "$PWD/scripts/npm-publish.ts" --resume
+                  fi
     autoMerge:
         if: startsWith(github.head_ref, 'release-auto-')
         needs: [publish]

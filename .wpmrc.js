@@ -1,6 +1,6 @@
 module.exports = {
     allowBranch: ['develop', 'release-auto-*'],
-    bumpFiles: ['package.json', 'package-lock.json', 'packages/grid/package.json', 'packages/state/package.json', 'packages/utils/package.json'],
+    bumpFiles: ['package.json', 'packages/grid/package.json', 'packages/state/package.json', 'packages/utils/package.json'],
     skip: {
         confirm: true
     },
@@ -10,7 +10,7 @@ module.exports = {
     // otherwise, the changelog will rebuild, and will be lost past versions
     tagPrefix: '',
     hooks: {
-        prepublish: 'npm run build',
+        prepublish: 'pnpm run build',
         prereleaseBranch: 'node ./scripts/pre-release.js {{version}}'
     }
 };

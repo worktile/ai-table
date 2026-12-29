@@ -1,28 +1,34 @@
 {
   "name": "ai-table",
   "version": "0.7.9",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "pnpm": ">=11.0.0",
+    "npm": "Please use pnpm instead of npm to install dependencies",
+    "yarn": "Please use pnpm instead of yarn to install dependencies"
+  },
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
     "ng": "ng",
     "start": "ng serve demo",
-    "start-ws": "npx ts-node ./backend/src/index",
-    "build": "npm run build:packages && npm run sync-styles",
+    "start-ws": "pnpm exec ts-node ./backend/src/index",
+    "build": "pnpm run build:packages && pnpm run sync-styles",
     "build:packages": "tsx ./scripts/build-packages.ts",
     "build:demo": "ng build demo --configuration production",
     "build:ws": "tsc -p tsconfig.backend.json",
     "sync-styles": "tsx ./scripts/sync-styles.ts",
-    "release": "npm run build && wpm release --release-branch-format release-auto-v{{version}}",
-    "release-next": "npm run build && wpm release --release-branch-format release-auto-next-v{{version}}",
-    "release-manual": "npm run build && wpm release",
-    "release-next-manual": "npm run build && wpm release --release-branch-format release-next-v{{version}}",
+    "release": "pnpm run build && wpm release --release-branch-format release-auto-v{{version}}",
+    "release-next": "pnpm run build && wpm release --release-branch-format release-auto-next-v{{version}}",
+    "release-manual": "pnpm run build && wpm release",
+    "release-next-manual": "pnpm run build && wpm release --release-branch-format release-next-v{{version}}",
     "watch": "ng build --watch --configuration development",
-    "pub": "wpm publish && npm run pub-only",
-    "pub-next": "wpm publish && npm run pub-next-only",
+    "pub": "wpm publish && pnpm run pub-only",
+    "pub-next": "wpm publish && pnpm run pub-next-only",
     "pub-only": "tsx ./scripts/npm-publish.ts",
     "pub-next-only": "tsx ./scripts/npm-publish.ts --next",
-    "test": "npm run test:utils && npm run test:state",
+    "test": "pnpm run test:utils && pnpm run test:state",
     "test:utils": "tsx --test packages/utils/src/field/model/cascade-select.spec.ts",
     "test:grid": "ng test grid",
     "test:state": "ng test state"
@@ -53,7 +59,6 @@
     "lru-cache": "11.2.1",
     "nanoid": "^3.3.8",
     "ngx-tethys": "22.0.0",
-    "npm": "^10.8.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.6.3",
     "zone.js": "~0.15.0"
