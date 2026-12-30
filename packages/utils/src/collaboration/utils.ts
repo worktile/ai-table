@@ -208,17 +208,43 @@ export const getValuesByCustomFieldValues = (customFieldValues: CustomFieldValue
 };
 
 export const getRecordsBySharedJson = (pageId: Id, recordJsonArray: SharedRecordJsonType[], fields: AITableField[]): AITableRecord[] => {
-    return recordJsonArray.map((record: SharedRecordJsonType) => {
+    if (!Array.isArray(recordJsonArray)) {
+        return [];
+    }
+    const records: AITableRecord[] = [];
+    for (const record of recordJsonArray) {
+        if (!Array.isArray(record)) {
+            continue;
+        }
         const [systemFieldValues, customFieldValues] = record;
-        return {
+        const idValue = systemFieldValues?.[SystemFieldIndex.Id];
+        if (systemFieldValues == null || idValue == null) {
+            continue;
+        }
+        const sharedFields = fields as Array<AITableField | null | undefined>;
+        let values: Record<string, any>;
+        if (Array.isArray(sharedFields) && sharedFields.some((field) => field == null || field._id == null)) {
+            values = {};
+            sharedFields.forEach((field, index) => {
+                if (field == null || field._id == null) {
+                    return;
+                }
+                const value = Array.isArray(customFieldValues) ? customFieldValues[index] : undefined;
+                values[field._id.toString()] = value === undefined ? null : value;
+            });
+        } else {
+            values = getValuesByCustomFieldValues(customFieldValues, fields);
+        }
+        records.push({
             _id: getIdBySystemFieldValues(systemFieldValues),
             short_id: getShortIdBySystemFieldValues(systemFieldValues),
             page_id: pageId,
             ...getTrackableEntityBySystemFieldValues(systemFieldValues),
             positions: getPositionsBySystemFieldValues(systemFieldValues),
-            values: getValuesByCustomFieldValues(customFieldValues, fields)
-        };
-    });
+            values
+        });
+    }
+    return records;
 };
 
 export const setRecordPositions = (recordSyncElement: RecordSyncElement, newPositions: Positions) => {
