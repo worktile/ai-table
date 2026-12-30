@@ -1,6 +1,6 @@
 const chalk = require('chalk');
 
-const command = process.env.npm_lifecycle_event;
+const command = process.env.npm_lifecycle_event ?? '';
 const args = process.argv;
 const version = args[2];
 

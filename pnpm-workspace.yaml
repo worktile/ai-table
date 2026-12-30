@@ -1,0 +1,18 @@
+packages:
+  - packages/*
+
+allowBuilds:
+  '@parcel/watcher': true
+  core-js: false
+  esbuild: true
+  fsevents: true
+  leveldown: false
+  lmdb: true
+  msgpackr-extract: true
+
+minimumReleaseAgeExclude:
+  - '@atinc/*'
+  - '@worktile/*'
+  - '@ai-table/*'
+  - '@plait/*'
+  - '@tethys/*'

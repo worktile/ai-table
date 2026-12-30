@@ -12,5 +12,8 @@
     },
     "dependencies": {
         "tslib": "^2.3.0"
+    },
+    "devDependencies": {
+        "rimraf": "^3.0.2"
     }
 }
