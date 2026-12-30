@@ -57,6 +57,7 @@
 
             <ko-group [config]="attachGroupConfig()">
                 <ko-group [config]="offsetConfig()">
+                    <ai-table-collaborators [config]="cellsConfig()" [frozen]="false"></ai-table-collaborators>
                     @if (activeCellBorderConfig().activeCellBorder) {
                         <ko-rect [config]="activeCellBorderConfig().activeCellBorder!"></ko-rect>
                     }
@@ -76,6 +77,7 @@
 
             <ko-group [config]="frozenAttachGroupConfig()">
                 <ko-group [config]="offsetYConfig()">
+                    <ai-table-collaborators [config]="cellsConfig()" [frozen]="true"></ai-table-collaborators>
                     @if (activeCellBorderConfig().frozenActiveCellBorder) {
                         <ko-rect [config]="activeCellBorderConfig().frozenActiveCellBorder!"></ko-rect>
                     }

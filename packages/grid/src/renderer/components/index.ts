@@ -1,5 +1,6 @@
 export * from './add-field-column.component';
 export * from './cells.component';
+export * from './collaborators.component';
 export * from './field-head.component';
 export * from './field-icon.component';
 export * from './frozen-cells.component';

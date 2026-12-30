@@ -46,7 +46,8 @@ export function createAITable(
         dragState: signal({
             type: DragType.none,
             sourceIds: new Set()
-        })
+        }),
+        collaborators: signal([])
     };
     return aiTable;
 }

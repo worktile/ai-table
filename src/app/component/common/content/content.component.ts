@@ -45,7 +45,21 @@ import {
     copyRecords,
     CopyRecords
 } from '@ai-table/state';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal, Signal } from '@angular/core';
+import {
+    afterNextRender,
+    ChangeDetectionStrategy,
+    Component,
+    computed,
+    DestroyRef,
+    effect,
+    EffectRef,
+    inject,
+    Injector,
+    input,
+    signal,
+    Signal,
+    untracked
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ThyAction } from 'ngx-tethys/action';
 import { ThyDatePickerFormatPipe } from 'ngx-tethys/date-picker';
@@ -466,6 +480,10 @@ export class DemoTableContent {
 
     destroyRef = inject(DestroyRef);
 
+    private injector = inject(Injector);
+
+    private cursorEffectRef: EffectRef | null = null;
+
     thyPopover = inject(ThyPopover);
 
     references = signal(getReferences());
@@ -654,6 +672,16 @@ export class DemoTableContent {
         };
         TABLE_SERVICE_MAP.set(this.aiTable, this.tableService);
         this.tableService.setAITable(this.aiTable);
+        this.cursorEffectRef?.destroy();
+        this.cursorEffectRef = effect(
+            () => {
+                const selection = this.aiTable.selection();
+                untracked(() => {
+                    this.tableService.updateCursor(selection);
+                });
+            },
+            { injector: this.injector }
+        );
     }
 
     removeRecordBySelection() {

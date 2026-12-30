@@ -33,7 +33,8 @@ import {
     SetFieldWidthOptions,
     UpdateFieldValueOptions,
     CopyRecordOptions,
-    IdPath
+    IdPath,
+    AITableCollaborator
 } from '@ai-table/utils';
 import { AITableGridEventService } from './services/event.service';
 import { AI_TABLE_GRID_FIELD_SERVICE_MAP, AITableGridFieldService } from './services/field.service';
@@ -85,6 +86,8 @@ export class AITableGridBase implements OnInit {
     aiRecordHeight = input<AITableRecordHeightType>(AITableRecordHeightType.low);
 
     aiRecordDetailConfig = input<AITableRecordDetailConfig>();
+
+    aiCollaborators = input<AITableCollaborator[]>([]);
 
     AITableFieldType = AITableFieldType;
 
@@ -167,6 +170,7 @@ export class AITableGridBase implements OnInit {
         this.aiPlugins()?.forEach((plugin) => {
             this.aiTable = plugin(this.aiTable);
         });
+        this.aiTable.collaborators.set(this.aiCollaborators() ?? []);
         this.aiTableInitialized.emit(this.aiTable);
     }
 

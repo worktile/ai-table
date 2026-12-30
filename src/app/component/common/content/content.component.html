@@ -87,6 +87,7 @@
             [aiGetI18nTextByKey]="getI18nTextByKey"
             [aiFrozenColumnCountFn]="calculateFrozenCount"
             [aiSortKeysMap]="tableService.sortKeysMap"
+            [aiCollaborators]="tableService.collaborators()"
             (aiClick)="onClick($event)"
             (aiDbClick)="onDbClick($event)"
             (aiRowGroupCollapseClick)="onRowGroupCollapseClick($event)"
