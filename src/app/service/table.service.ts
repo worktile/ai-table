@@ -18,12 +18,17 @@ import { WebsocketProvider } from 'y-websocket';
 import { getProvider } from '../provider';
 import { getBasicData } from '../utils/utils';
 import {
+    AITableAwarenessCursorPayload,
+    AITableAwarenessState,
+    AITableCollaborator,
     AITableFieldType,
     AITableRecordHeightType,
     AITableValue,
     AITableView,
     AITableViewFields,
     AITableViewRecords,
+    buildCollaboratorsFromAwareness,
+    encodeCursor,
     SharedType
 } from '@ai-table/utils';
 import { scrollToMatchedCell, AITableLinearRow } from '@ai-table/grid';
@@ -70,6 +75,14 @@ export class TableService {
     provider!: WebsocketProvider | null;
 
     sharedType!: SharedType | null;
+
+    collaborators: WritableSignal<AITableCollaborator[]> = signal<AITableCollaborator[]>([]);
+
+    private cursorTimer: ReturnType<typeof setTimeout> | null = null;
+
+    private lastCursorPayload: AITableAwarenessCursorPayload | null = null;
+
+    private unbindCollaborators: (() => void) | null = null;
 
     activeViewId: WritableSignal<string> = signal('');
 
@@ -206,7 +219,11 @@ export class TableService {
             });
         }
         this.provider = getProvider(this.sharedType.doc!, room, isDevMode());
+        this.bindCollaborators(this.provider);
         this.provider.connect();
+        if (this.aiTable) {
+            this.updateCursor(this.aiTable.selection());
+        }
         this.provider.once('sync', () => {
             if (this.provider!.synced && [...this.sharedType!.doc!.store.clients.keys()].length === 0) {
                 console.log('init shared type');
@@ -227,7 +244,59 @@ export class TableService {
         this.undoManagerService.initialize(this.sharedType, this.aiTable);
     }
 
+    private bindCollaborators(provider: WebsocketProvider) {
+        this.unbindCollaborators?.();
+        const updateCollaborators = () => {
+            if (!this.provider || this.provider !== provider) {
+                return;
+            }
+            const states = provider.awareness.getStates() as Map<number, AITableAwarenessState>;
+            this.collaborators.set(buildCollaboratorsFromAwareness(states, this.sharedType?.doc?.clientID));
+        };
+        provider.awareness.on('change', updateCollaborators);
+        provider.awareness.on('update', updateCollaborators);
+        provider.on('status', updateCollaborators);
+        this.unbindCollaborators = () => {
+            provider.awareness.off('change', updateCollaborators);
+            provider.awareness.off('update', updateCollaborators);
+            provider.off('status', updateCollaborators);
+        };
+        updateCollaborators();
+    }
+
+    updateCursor(selection: { activeCell: [string, string] | null; selectedCells: ReadonlySet<string> }) {
+        const payload = encodeCursor(selection);
+        this.lastCursorPayload = payload;
+        if (this.cursorTimer) {
+            return;
+        }
+        this.cursorTimer = setTimeout(() => {
+            this.cursorTimer = null;
+            this.flushCursor();
+        }, 100);
+    }
+
+    flushCursor() {
+        const provider = this.provider;
+        if (!provider) {
+            return;
+        }
+        const localState = provider.awareness.getLocalState();
+        if (!localState || !localState['user']) {
+            return;
+        }
+        provider.awareness.setLocalStateField('cursor', this.lastCursorPayload);
+    }
+
     disconnect() {
+        if (this.cursorTimer) {
+            clearTimeout(this.cursorTimer);
+            this.cursorTimer = null;
+        }
+        this.lastCursorPayload = null;
+        this.unbindCollaborators?.();
+        this.unbindCollaborators = null;
+        this.collaborators.set([]);
         if (this.provider) {
             this.provider.disconnect();
             this.provider = null;
