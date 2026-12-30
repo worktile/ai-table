@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.7.9](https://github.com/worktile/ai-table/compare/0.7.8...0.7.9) (2026-12-30)
+
+
+### Features
+
+* #WIK-20355 #WIK-20359 多维表格协同光标支持（ai-table 基础库与 demo） ([98c2b2f](https://github.com/worktile/ai-table/commit/98c2b2f8b39280ffcda88498bd3969bd547778d7)), closes [#WIK-20355](https://github.com/worktile/ai-table/issues/WIK-20355) [#WIK-20359](https://github.com/worktile/ai-table/issues/WIK-20359)
+* #WIK-20355 demo 接入协同光标广播与展示 ([56543f4](https://github.com/worktile/ai-table/commit/56543f438d8450dc21974d5721488868766da4bd)), closes [#WIK-20355](https://github.com/worktile/ai-table/issues/WIK-20355)
+* #WIK-20355 grid 支持协作者光标渲染与 aiCollaborators 输入 ([77d0c9b](https://github.com/worktile/ai-table/commit/77d0c9b55c521819eb060efd93bdf1383295cab5)), closes [#WIK-20355](https://github.com/worktile/ai-table/issues/WIK-20355)
+* #WIK-20355 新增协同光标类型与 awareness 协议编解码 ([5a6cc5d](https://github.com/worktile/ai-table/commit/5a6cc5dff3e903d75edcc26b0da30a8e6923e422)), closes [#WIK-20355](https://github.com/worktile/ai-table/issues/WIK-20355)
+
+
+
 ## [0.7.8](https://github.com/worktile/ai-table/compare/0.7.7...0.7.8) (2026-12-23)
 
 
