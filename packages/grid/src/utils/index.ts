@@ -1,4 +1,5 @@
 export * from './build';
+export * from './collaborator-cursor';
 export * from './cell';
 export * from './common';
 export * from './get-placeholder-cells';

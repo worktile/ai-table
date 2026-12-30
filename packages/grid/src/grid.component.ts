@@ -476,6 +476,16 @@ export class AITableGrid extends AITableGridBase implements OnInit, OnDestroy {
         });
 
         effect(() => {
+            const collaborators = this.aiCollaborators() ?? [];
+            if (!this.aiTable?.collaborators) {
+                return;
+            }
+            untracked(() => {
+                this.aiTable.collaborators.set(collaborators);
+            });
+        });
+
+        effect(() => {
             const isEditingOrExpanding = !!this.aiTable.editingCell()?.path || !!this.aiTable.expendCell()?.path;
             if (isEditingOrExpanding) {
                 untracked(() => this.hideTooltip());

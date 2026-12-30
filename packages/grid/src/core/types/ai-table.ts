@@ -11,7 +11,8 @@ import {
     AITableRecord,
     AIRecordFieldIdPath,
     DragType,
-    AITableFieldType
+    AITableFieldType,
+    AITableCollaborator
 } from '@ai-table/utils';
 import { AITableDragState } from './core';
 
@@ -31,6 +32,7 @@ export interface AITable {
     recordsWillHidden: WritableSignal<string[]>;
     recordsWillMove: WritableSignal<Map<string, AITableRecord>>;
     dragState?: WritableSignal<AITableDragState>;
+    collaborators: WritableSignal<AITableCollaborator[]>;
     getI18nTextByKey?: (key: AITableGridI18nKey | string) => string;
     sortKeysMap?: Partial<Record<AITableFieldType, string>>;
 }
